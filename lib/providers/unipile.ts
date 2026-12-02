@@ -137,37 +137,76 @@ export function unipile(): Unipile {
 }
 
 /**
- * Verify the unipile-signature header: HMAC SHA-256 of `timestamp.rawBody` with
- * the endpoint secret. Returns false on any mismatch. In mock mode (no secret),
- * verification is skipped.
+ * Verify a Unipile webhook. v2 webhooks are not HMAC-signed; instead we attach
+ * a shared-secret header when registering the webhook and compare it here with
+ * a constant-time check. In mock mode (no secret), verification is skipped.
  */
-export function verifyUnipileSignature(rawBody: string, signature: string | null, timestamp: string | null): boolean {
+export function verifyUnipileSecret(provided: string | null): boolean {
   const secret = process.env.UNIPILE_WEBHOOK_SECRET;
   if (USE_MOCKS || !secret) return true;
-  if (!signature || !timestamp) return false;
-  const mac = crypto.createHmac("sha256", secret).update(`${timestamp}.${rawBody}`).digest("hex");
+  if (!provided) return false;
   try {
-    return crypto.timingSafeEqual(Buffer.from(mac), Buffer.from(signature));
+    return crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(secret));
   } catch {
     return false;
   }
 }
 
-/** Normalize a raw Unipile webhook body into our InboundEmail shape. */
+/** Header Unipile sends back carrying the shared secret we registered. */
+export const UNIPILE_WEBHOOK_SECRET_HEADER = "x-webhook-secret";
+
+/** Map a v2 Unipile webhook event to our internal event vocabulary. */
+function mapUnipileEvent(raw: any): InboundEmail["type"] {
+  const ev = raw.event ?? raw.type ?? raw.status ?? raw.account_status;
+  switch (ev) {
+    // Email source (events: mail_sent | mail_received | mail_moved).
+    case "mail_received":
+    case "mail_sent":
+    case "mail_moved":
+      return "email.new";
+    // Account status source.
+    case "creation_success":
+    case "reconnected":
+    case "sync_success":
+    case "ok":
+      return "account.status.running";
+    case "creation_fail":
+    case "error":
+    case "credentials":
+    case "permissions":
+    case "stopped":
+      return "account.status.disconnected";
+    case "deleted":
+      return "account.remove";
+    default:
+      // Already-internal vocabulary (mock / tests) passes through.
+      return ev;
+  }
+}
+
+/**
+ * Normalize a raw Unipile v2 webhook body into our InboundEmail shape. Handles
+ * the email source (from_attendee / body_plain / folders) and account_status
+ * source, and tolerates the older/mock field names.
+ */
 export function parseUnipileWebhook(raw: any): InboundEmail {
-  const type = raw.event ?? raw.type;
+  const from = raw.from_attendee ?? raw.from;
+  const folders = raw.folders ?? (raw.folder ? [raw.folder] : undefined);
+  const folder = Array.isArray(folders) ? folders[0] : folders;
+  const role = (raw.role ?? "").toString().toLowerCase();
   return {
-    eventId: String(raw.id ?? raw.event_id ?? raw.email_id ?? crypto.randomUUID()),
-    type,
+    eventId: String(raw.email_id ?? raw.id ?? raw.event_id ?? raw.tracking_id ?? crypto.randomUUID()),
+    type: mapUnipileEvent(raw),
     accountId: raw.account_id,
     emailId: raw.email_id ?? raw.id,
-    threadId: raw.thread_id,
-    fromEmail: raw.from?.identifier ?? raw.from_email,
-    fromName: raw.from?.display_name ?? raw.from_name,
+    threadId: raw.thread_id ?? raw.threadId,
+    fromEmail: from?.identifier ?? from?.email ?? raw.from_email,
+    fromName: from?.display_name ?? raw.from_name,
     subject: raw.subject,
-    body: raw.body ?? raw.text,
+    body: raw.body_plain ?? raw.body ?? raw.text,
     headers: raw.headers,
-    folder: raw.folder,
-    sentByUser: raw.is_sender ?? false,
+    folder,
+    // mail_sent / role "sender" means we sent it; reply detection skips those.
+    sentByUser: raw.is_sender ?? (raw.event === "mail_sent" || role === "sender"),
   };
 }
