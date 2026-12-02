@@ -118,8 +118,10 @@ export default function CampaignsPage() {
                     <CountTile value={c.stats.replied} label="Replied" />
                     <CountTile value={c.stats.interested} label="Interested" />
                   </div>
-                  <p className="mt-3 text-[12px] text-body md:hidden">
-                    {c.stats.jobsFound} jobs found · {c.stats.decisionMakers} decision makers · {c.stats.readyCount} ready to swipe
+                  <p className="mt-3 text-[13px] text-body md:text-[12px]">
+                    <span className="font-semibold text-ink">{c.stats.jobsFound}</span> jobs found ·{" "}
+                    <span className="font-semibold text-ink">{c.stats.decisionMakers}</span> decision makers ·{" "}
+                    <span className="font-semibold text-ink">{c.stats.readyCount}</span> ready to swipe
                   </p>
                 </Link>
                 <footer className="hidden items-center justify-between border-t-[1.5px] border-line px-4 py-2.5 md:flex">
