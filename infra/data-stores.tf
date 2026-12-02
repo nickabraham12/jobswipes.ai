@@ -63,9 +63,12 @@ resource "aws_cognito_user_pool" "main" {
 }
 
 resource "aws_cognito_user_pool_client" "web" {
-  name                                 = "${local.name}-web"
-  user_pool_id                         = aws_cognito_user_pool.main.id
-  generate_secret                      = true
+  name            = "${local.name}-web"
+  user_pool_id    = aws_cognito_user_pool.main.id
+  generate_secret = true
+  # Server-side email+password sign-in (InitiateAuth) from our own API, plus
+  # refresh. The hosted OAuth code flow stays enabled for Google/Microsoft.
+  explicit_auth_flows                  = ["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH", "ALLOW_USER_SRP_AUTH"]
   allowed_oauth_flows                  = ["code"]
   allowed_oauth_scopes                 = ["email", "openid", "profile"]
   allowed_oauth_flows_user_pool_client = true
@@ -76,6 +79,28 @@ resource "aws_cognito_user_pool_client" "web" {
 # --- Secrets Manager (loaded into tasks at start) --------------------------
 resource "aws_secretsmanager_secret" "app" {
   name = "${local.name}/app"
+}
+
+# Seed the app secret with every JSON key the task definitions reference, so a
+# fresh deploy's tasks can start (a missing valueFrom key crash-loops the task).
+# Values are placeholders; drop real provider keys in out of band (console/CLI)
+# without Terraform reverting them.
+resource "aws_secretsmanager_secret_version" "app" {
+  secret_id = aws_secretsmanager_secret.app.id
+  secret_string = jsonencode({
+    OPENAI_API_KEY         = ""
+    APIFY_TOKEN            = ""
+    ZOOMINFO_CLIENT_ID     = ""
+    ZOOMINFO_CLIENT_SECRET = ""
+    NEVERBOUNCE_API_KEY    = ""
+    UNIPILE_API_KEY        = ""
+    UNIPILE_DSN            = ""
+    UNIPILE_WEBHOOK_SECRET = ""
+  })
+
+  lifecycle {
+    ignore_changes = [secret_string]
+  }
 }
 
 resource "aws_secretsmanager_secret" "database_url" {

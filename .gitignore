@@ -38,6 +38,11 @@ infra/*.tfstate
 infra/*.tfstate.*
 infra/*.tfvars
 !infra/*.tfvars.example
+infra/tfplan
+infra/schema-task-overrides.json
+
+# command output logs
+*.out
 
 # local uploads (resume/linkedin PDFs in dev)
 /.uploads/

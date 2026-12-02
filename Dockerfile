@@ -22,11 +22,16 @@ RUN npm run build \
 # --- runtime ---------------------------------------------------------------
 FROM base AS runtime
 ENV NODE_ENV=production
+# RDS enforces TLS (rds.force_ssl=1). Trust the Amazon RDS global CA bundle so
+# verified SSL connections work for both the app and the schema runner.
+ADD https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /app/rds-global-bundle.pem
+ENV NODE_EXTRA_CA_CERTS=/app/rds-global-bundle.pem
+ENV DATABASE_SSL=true
 # Next standalone server + static assets.
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
-# Worker bundle + SQL schema (applied out of band, see DEPLOYMENT.md).
+# Worker bundle + SQL schema + dependency-free apply runner (db/apply.cjs).
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/db ./db
 

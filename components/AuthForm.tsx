@@ -8,27 +8,107 @@ import { postJson } from "@/lib/client/api";
 import { PillButton, Field } from "@/components/ui";
 
 /**
- * Sign up / log in. Google, Microsoft, or email + password. In mock mode every
- * path sets a dev session via /api/auth/dev-login; in production these become
- * Cognito hosted sign-in (email + password, Google, Microsoft).
+ * Sign up / log in. Google, Microsoft, or email + password.
+ *
+ * `real` (Cognito configured, mocks off) switches the email + password flow to
+ * the real Cognito endpoints, including an emailed confirmation code on
+ * sign-up. In mock/dev mode every path sets a dev session via the same
+ * endpoints so local development works without credentials.
  */
-export function AuthForm({ mode }: { mode: "login" | "signup" }) {
+export function AuthForm({ mode, real = false }: { mode: "login" | "signup"; real?: boolean }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [code, setCode] = useState("");
+  const [stage, setStage] = useState<"form" | "confirm">("form");
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
 
-  async function go(withEmail?: string) {
+  function done() {
+    router.push("/campaigns");
+    router.refresh();
+  }
+
+  /** Dev/mock SSO (and real-mode SSO is not wired yet). */
+  async function sso(withEmail: string) {
+    if (real) {
+      setErr("Google and Microsoft sign-in aren't set up yet — use email and password.");
+      return;
+    }
     setErr(null);
-    setBusy(withEmail ? "email" : "sso");
+    setBusy("sso");
     try {
-      await postJson("/api/auth/dev-login", withEmail ? { email: withEmail } : {});
-      router.push("/campaigns");
-      router.refresh();
+      await postJson("/api/auth/login", { email: withEmail });
+      done();
     } catch (e) {
       setErr((e as Error).message);
       setBusy(null);
+    }
+  }
+
+  async function submitForm() {
+    setErr(null);
+    if (!email) return;
+
+    if (mode === "signup") {
+      if (password.length < 8) return setErr("Password must be at least 8 characters.");
+      if (password !== confirm) return setErr("Passwords do not match.");
+    } else if (real && !password) {
+      return setErr("Enter your password.");
+    }
+
+    setBusy("email");
+    try {
+      if (mode === "signup") {
+        const res = await postJson<{ needsConfirmation?: boolean }>("/api/auth/signup", { email, password });
+        if (res.needsConfirmation) {
+          setNote(`We emailed a confirmation code to ${email}.`);
+          setStage("confirm");
+          setBusy(null);
+          return;
+        }
+        done();
+      } else {
+        const res = await postJson<{ ok?: boolean; needsConfirmation?: boolean }>("/api/auth/login", { email, password });
+        if (res.needsConfirmation) {
+          setNote(`Your account isn't confirmed yet. Enter the code we emailed to ${email}.`);
+          setStage("confirm");
+          setBusy(null);
+          return;
+        }
+        done();
+      }
+    } catch (e) {
+      setErr((e as Error).message);
+      setBusy(null);
+    }
+  }
+
+  async function submitCode() {
+    setErr(null);
+    if (!code) return setErr("Enter the confirmation code.");
+    setBusy("code");
+    try {
+      await postJson("/api/auth/confirm", { email, code });
+      // Auto sign-in now that the account is confirmed.
+      await postJson("/api/auth/login", { email, password });
+      done();
+    } catch (e) {
+      setErr((e as Error).message);
+      setBusy(null);
+    }
+  }
+
+  async function resend() {
+    setErr(null);
+    setNote(null);
+    try {
+      await postJson("/api/auth/confirm", { email, resend: true });
+      setNote(`We sent a new code to ${email}.`);
+    } catch (e) {
+      setErr((e as Error).message);
     }
   }
 
@@ -37,43 +117,96 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       <div className="mb-8 text-center">
         <span className="font-display text-3xl text-purple">Job Swipe</span>
         <p className="mt-2 text-body">
-          {mode === "signup" ? "Create your account" : "Welcome back"}
+          {stage === "confirm"
+            ? "Confirm your email"
+            : mode === "signup"
+              ? "Create your account"
+              : "Welcome back"}
         </p>
       </div>
 
-      <div className="flex flex-col gap-3">
-        <PillButton variant="secondary" full onClick={() => go("google.user@example.com")} disabled={!!busy}>
-          Continue with Google
-        </PillButton>
-        <PillButton variant="secondary" full onClick={() => go("outlook.user@example.com")} disabled={!!busy}>
-          Continue with Microsoft
-        </PillButton>
-      </div>
+      {stage === "confirm" ? (
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submitCode();
+          }}
+        >
+          {note ? <p className="text-sm text-body">{note}</p> : null}
+          <Field label="Confirmation code">
+            <input
+              inputMode="numeric"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="6-digit code"
+              required
+            />
+          </Field>
+          {err ? <p className="text-sm text-butter-ink">{err}</p> : null}
+          <PillButton type="submit" full disabled={busy === "code"}>
+            Confirm &amp; continue
+          </PillButton>
+          <button type="button" className="text-sm text-purple" onClick={resend}>
+            Resend code
+          </button>
+        </form>
+      ) : (
+        <>
+          <div className="flex flex-col gap-3">
+            <PillButton variant="secondary" full onClick={() => sso("google.user@example.com")} disabled={!!busy}>
+              Continue with Google
+            </PillButton>
+            <PillButton variant="secondary" full onClick={() => sso("outlook.user@example.com")} disabled={!!busy}>
+              Continue with Microsoft
+            </PillButton>
+          </div>
 
-      <div className="my-6 flex items-center gap-3 text-body">
-        <span className="h-px flex-1 bg-line" />
-        <span className="label-mono">or</span>
-        <span className="h-px flex-1 bg-line" />
-      </div>
+          <div className="my-6 flex items-center gap-3 text-body">
+            <span className="h-px flex-1 bg-line" />
+            <span className="label-mono">or</span>
+            <span className="h-px flex-1 bg-line" />
+          </div>
 
-      <form
-        className="flex flex-col gap-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (email) go(email);
-        }}
-      >
-        <Field label="Email">
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" required />
-        </Field>
-        <Field label="Password">
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="8+ characters" minLength={8} />
-        </Field>
-        {err ? <p className="text-sm text-butter-ink">{err}</p> : null}
-        <PillButton type="submit" full disabled={busy === "email"}>
-          <Mail size={18} /> {mode === "signup" ? "Sign up" : "Log in"}
-        </PillButton>
-      </form>
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              submitForm();
+            }}
+          >
+            <Field label="Email">
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" required />
+            </Field>
+            <Field label="Password">
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="8+ characters"
+                minLength={8}
+                required={mode === "signup" || real}
+              />
+            </Field>
+            {mode === "signup" ? (
+              <Field label="Confirm password">
+                <input
+                  type="password"
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                  placeholder="Re-enter password"
+                  minLength={8}
+                  required
+                />
+              </Field>
+            ) : null}
+            {err ? <p className="text-sm text-butter-ink">{err}</p> : null}
+            <PillButton type="submit" full disabled={busy === "email"}>
+              <Mail size={18} /> {mode === "signup" ? "Sign up" : "Log in"}
+            </PillButton>
+          </form>
+        </>
+      )}
 
       <div className="mt-6 text-center text-sm text-body">
         {mode === "signup" ? (

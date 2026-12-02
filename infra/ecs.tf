@@ -39,6 +39,7 @@ locals {
     { name = "S3_BUCKET", value = aws_s3_bucket.files.bucket },
     { name = "COGNITO_USER_POOL_ID", value = aws_cognito_user_pool.main.id },
     { name = "COGNITO_CLIENT_ID", value = aws_cognito_user_pool_client.web.id },
+    { name = "COGNITO_CLIENT_SECRET", value = aws_cognito_user_pool_client.web.client_secret },
     { name = "COGNITO_ISSUER", value = "https://cognito-idp.${var.region}.amazonaws.com/${aws_cognito_user_pool.main.id}" },
     { name = "APP_BASE_URL", value = var.domain_name != "" ? "https://${var.domain_name}" : "http://${aws_lb.main.dns_name}" },
   ]

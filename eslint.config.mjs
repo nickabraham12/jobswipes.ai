@@ -24,6 +24,13 @@ const eslintConfig = [
       "react-hooks/refs": "off",
     },
   },
+  {
+    // CommonJS utility scripts (e.g. the container schema runner) use require().
+    files: ["**/*.cjs"],
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+    },
+  },
 ];
 
 export default eslintConfig;
