@@ -2,13 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Check, Sparkles } from "lucide-react";
 import { api, patchJson } from "@/lib/client/api";
-import { OnboardingShell } from "@/components/OnboardingShell";
-import { PillButton, Field, Spinner, Card } from "@/components/ui";
+import { OnboardingShell, InfoNote } from "@/components/OnboardingShell";
+import { PillButton, Field, Spinner, TagPill } from "@/components/ui";
 
 type Review = { fixes: { title: string; detail: string }[]; highlights: string[] };
 
+/** M3 · Your LinkedIn profile. */
 export default function OnboardingLinkedinPage() {
   const router = useRouter();
   const [url, setUrl] = useState("");
@@ -38,74 +38,78 @@ export default function OnboardingLinkedinPage() {
   return (
     <OnboardingShell
       step="linkedin"
-      title="Review your LinkedIn"
-      subtitle="Paste your profile URL and upload your LinkedIn 'Save to PDF' export. We never fetch LinkedIn directly."
+      title="Your LinkedIn profile"
+      subtitle="We'll show you what to fix before hiring managers look you up, and pull out what's worth bragging about in your messages."
+      onSkip={skip}
       footer={
-        <div className="flex gap-3">
-          <PillButton variant="ghost" onClick={skip}>
-            Skip
+        review ? (
+          <PillButton full size="lg" onClick={() => router.push("/onboarding/roles")}>
+            Continue
           </PillButton>
-          {review ? (
-            <PillButton full onClick={() => router.push("/onboarding/roles")}>
-              Continue
-            </PillButton>
-          ) : (
-            <PillButton full onClick={analyze} disabled={analyzing || (!url && !file)}>
-              {analyzing ? <Spinner label="Analyzing" /> : "Analyze profile"}
-            </PillButton>
-          )}
-        </div>
+        ) : (
+          <PillButton full size="lg" onClick={analyze} disabled={analyzing || (!url && !file)}>
+            {analyzing ? <Spinner label="Reviewing" /> : "Review my profile"}
+          </PillButton>
+        )
       }
     >
-      <div className="flex flex-col gap-4">
-        <Field label="LinkedIn URL">
-          <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="linkedin.com/in/you" />
+      <div className="flex flex-col gap-5">
+        <Field label="Profile URL" hint="Added to your signature so they can check you out.">
+          <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="linkedin.com/in/your-name" />
         </Field>
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-pill border-[1.5px] border-lav-line px-4 py-2 text-sm font-medium text-purple">
-          {fileName ? (
-            <>
-              <Check size={16} /> {fileName}
-            </>
-          ) : (
-            'Upload "Save to PDF"'
-          )}
-          <input
-            type="file"
-            accept=".pdf"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) {
-                setFile(f);
-                setFileName(f.name);
-              }
-            }}
-          />
-        </label>
+
+        <div>
+          <div className="mb-1.5 text-sm font-semibold text-ink">Profile PDF</div>
+          <div className="rounded-[18px] border-[1.5px] border-dashed border-lav-line px-5 py-4">
+            <p className="text-[15px] text-body">
+              On LinkedIn: <span className="font-semibold text-ink">Me › View profile › Resources › Save to PDF</span>, then upload it here.
+            </p>
+            <label className="mt-3 flex min-h-[48px] cursor-pointer items-center justify-center rounded-[14px] border-[1.5px] border-purple bg-white px-4 text-[15px] font-semibold text-ink">
+              {fileName ?? "Upload profile PDF"}
+              <input
+                type="file"
+                accept=".pdf"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) {
+                    setFile(f);
+                    setFileName(f.name);
+                  }
+                }}
+              />
+            </label>
+          </div>
+        </div>
+
+        <InfoNote>We also match you in ZoomInfo to fill in work history and education you left off.</InfoNote>
 
         {review ? (
-          <Card>
-            <div className="mb-3 flex items-center gap-2 text-purple">
-              <Sparkles size={18} />
-              <span className="font-semibold">AI review</span>
-            </div>
-            <div className="mb-3">
-              <div className="label-mono mb-1">Highlights</div>
-              <ul className="list-inside list-disc text-sm text-body">
+          <div className="rounded-card border-[1.5px] border-line bg-white p-5">
+            <div className="label-mono mb-3">Profile review</div>
+            {review.highlights.length ? (
+              <ul className="flex flex-col gap-2">
                 {review.highlights.map((h) => (
-                  <li key={h}>{h}</li>
+                  <li key={h} className="flex items-start gap-2 text-[14px] text-ink">
+                    <TagPill tone="mint">Strong</TagPill>
+                    <span>{h}</span>
+                  </li>
                 ))}
               </ul>
-            </div>
-            <div>
-              <div className="label-mono mb-1">Fixes</div>
-              {review.fixes.map((f) => (
-                <p key={f.title} className="text-sm text-body">
-                  <span className="font-semibold text-ink">{f.title}:</span> {f.detail}
-                </p>
-              ))}
-            </div>
-          </Card>
+            ) : null}
+            {review.fixes.length ? (
+              <ul className="mt-3 flex flex-col gap-2">
+                {review.fixes.map((f) => (
+                  <li key={f.title} className="flex items-start gap-2 text-[14px] text-ink">
+                    <TagPill tone="butter">Fix</TagPill>
+                    <span>
+                      <span className="font-semibold">{f.title}:</span> {f.detail}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
         ) : null}
       </div>
     </OnboardingShell>

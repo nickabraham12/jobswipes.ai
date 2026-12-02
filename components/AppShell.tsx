@@ -2,15 +2,34 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, Inbox, Settings } from "lucide-react";
 import type { ReactNode } from "react";
+import { Brand, SendsToday } from "@/components/ui";
 
 type NavItem = { href: string; label: string; icon: ReactNode };
 
+/* Inline stroke icons (no emoji), matching the wireframe tab bar. */
+const IconCampaigns = (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="6" y="3" width="12" height="18" rx="2.5" />
+  </svg>
+);
+const IconInbox = (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M4 13h4l2 3h4l2-3h4" />
+    <path d="M5 5h14l2 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6l2-8Z" />
+  </svg>
+);
+const IconSettings = (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 21a8 8 0 0 1 16 0" />
+  </svg>
+);
+
 const NAV: NavItem[] = [
-  { href: "/campaigns", label: "Campaigns", icon: <LayoutGrid size={20} /> },
-  { href: "/inbox", label: "Inbox", icon: <Inbox size={20} /> },
-  { href: "/settings", label: "Settings", icon: <Settings size={20} /> },
+  { href: "/campaigns", label: "Campaigns", icon: IconCampaigns },
+  { href: "/inbox", label: "Inbox", icon: IconInbox },
+  { href: "/settings", label: "Settings", icon: IconSettings },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -18,8 +37,10 @@ function isActive(pathname: string, href: string) {
 }
 
 /**
- * The authenticated app shell. Desktop: a left sidebar with a "Sends today"
- * bar; mobile (<768px): the sidebar collapses to a fixed bottom tab bar.
+ * Authenticated app shell (wireframes D3–D7 / M7–M14).
+ * Desktop ≥768px: 240px left sidebar (brand, nav pills, SENDS TODAY card at
+ * the bottom) + content column max 1180px. Mobile: fixed bottom tab bar with
+ * Campaigns / Inbox / Settings, and content padded so pinned CTAs clear it.
  */
 export function AppShell({
   children,
@@ -33,72 +54,68 @@ export function AppShell({
   dailyLimit?: number;
 }) {
   const pathname = usePathname() ?? "";
-  const pct = Math.min(100, Math.round((sentToday / Math.max(1, dailyLimit)) * 100));
+  // Full-bleed screens (deck, conversation, review) hide the mobile tab bar.
+  const immersive =
+    /^\/campaigns\/[^/]+\/deck/.test(pathname) || /^\/matches\//.test(pathname) || /^\/inbox\/[^/]+/.test(pathname) || pathname === "/campaigns/new";
 
   return (
     <div className="min-h-screen bg-paper-2">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-line bg-paper px-4 py-6 md:flex">
-        <Link href="/campaigns" className="mb-8 px-2">
-          <span className="font-display text-2xl text-purple">Job Swipe</span>
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r-[1.5px] border-line bg-paper px-4 pb-5 pt-7 md:flex">
+        <Link href="/campaigns" className="mb-8 px-3">
+          <Brand />
         </Link>
-        <nav className="flex flex-col gap-1">
-          {NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex items-center gap-3 rounded-pill px-4 py-3 text-sm font-semibold transition ${
-                isActive(pathname, item.href)
-                  ? "bg-lavender text-purple"
-                  : "text-body hover:bg-white"
-              }`}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-              {item.href === "/inbox" && unread > 0 ? (
-                <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-pill bg-orchid px-1.5 text-xs font-bold text-white">
-                  {unread}
-                </span>
-              ) : null}
-            </Link>
-          ))}
+        <nav className="flex flex-col gap-1.5">
+          {NAV.map((item) => {
+            const active = isActive(pathname, item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex min-h-[44px] items-center gap-3 rounded-pill px-4 text-[15px] font-semibold transition ${
+                  active ? "bg-lavender text-purple" : "text-ink hover:bg-paper-2"
+                }`}
+              >
+                <span className={active ? "text-purple" : "text-body"}>{item.icon}</span>
+                <span>{item.label}</span>
+                {item.href === "/inbox" && unread > 0 ? (
+                  <span className="ml-auto inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-pill bg-orchid px-1.5 font-mono text-[11px] font-semibold text-white">
+                    {unread}
+                  </span>
+                ) : null}
+              </Link>
+            );
+          })}
         </nav>
-        <div className="mt-auto rounded-card border border-line bg-white p-4">
-          <div className="label-mono mb-2">Sends today</div>
-          <div className="mb-1 text-sm font-semibold text-ink">
-            {sentToday} / {dailyLimit}
-          </div>
-          <div className="h-2 w-full overflow-hidden rounded-pill bg-line">
-            <div className="h-full rounded-pill bg-purple" style={{ width: `${pct}%` }} />
-          </div>
-        </div>
+        <SendsToday sent={sentToday} limit={dailyLimit} className="mt-auto" />
       </aside>
 
       {/* Content column */}
       <main className="md:pl-60">
-        <div className="mx-auto w-full max-w-content px-4 pb-28 pt-6 md:px-8 md:pb-10">
-          {children}
-        </div>
+        <div className={`mx-auto w-full max-w-content px-5 pt-6 md:px-10 md:pb-12 md:pt-10 ${immersive ? "pb-6" : "pb-28"}`}>{children}</div>
       </main>
 
       {/* Mobile bottom tab bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-paper md:hidden">
-        {NAV.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={`relative flex flex-1 flex-col items-center gap-1 py-3 text-xs font-semibold ${
-              isActive(pathname, item.href) ? "text-purple" : "text-body"
-            }`}
-          >
-            {item.icon}
-            <span>{item.label}</span>
-            {item.href === "/inbox" && unread > 0 ? (
-              <span className="absolute right-6 top-2 h-2.5 w-2.5 rounded-full bg-orchid" />
-            ) : null}
-          </Link>
-        ))}
-      </nav>
+      {!immersive ? (
+        <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t-[1.5px] border-line bg-paper pb-[env(safe-area-inset-bottom)] md:hidden">
+          {NAV.map((item) => {
+            const active = isActive(pathname, item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`relative flex min-h-[64px] flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold ${
+                  active ? "text-ink" : "text-body"
+                }`}
+              >
+                <span className={active ? "text-purple" : "text-ink"}>{item.icon}</span>
+                <span>{item.label}</span>
+                {item.href === "/inbox" && unread > 0 ? <span className="absolute right-[30%] top-3 h-2 w-2 rounded-full bg-orchid" /> : null}
+              </Link>
+            );
+          })}
+        </nav>
+      ) : null}
     </div>
   );
 }

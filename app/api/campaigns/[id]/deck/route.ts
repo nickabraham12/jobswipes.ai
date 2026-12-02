@@ -16,10 +16,10 @@ export const GET = withUser(async (user, req, ctx) => {
   const offset = Number(url.searchParams.get("offset") ?? 0);
 
   const cards = await many(
-    `select m.id, m.contact_name, m.contact_title, m.contact_rule, m.email_status,
+    `select m.id, m.contact_name, m.contact_title, m.contact_rule, m.email_status, m.contact_linkedin_url,
             m.angle, m.facts_used, m.draft_subject, m.draft_body, m.signals,
-            j.title as job_title, j.company_name, j.company_website, j.job_url, j.posted_at,
-            co.employees, co.revenue_range, co.last_funding, co.one_year_growth, co.news
+            j.title as job_title, j.company_name, j.company_website, j.job_url, j.posted_at, j.location as job_location,
+            co.employees, co.revenue_range, co.last_funding, co.one_year_growth, co.news, co.scoops, co.org_chart
      from matches m
      join jobs j on j.id = m.job_id
      left join companies co on co.id = m.company_id

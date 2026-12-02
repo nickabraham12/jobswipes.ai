@@ -3,19 +3,22 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /**
- * A swipeable card. Touch drag left/right, or ArrowLeft / ArrowRight / E keys
- * on desktop. On commit it animates off-screen, then fires onPass / onSend.
- * There is no undo: the parent queues the send the moment onSend fires.
+ * A swipeable card. Touch drag left/right, or ArrowLeft (pass) / ArrowRight
+ * (send) / E (edit) on desktop. On commit it animates off-screen, then fires
+ * onPass / onSend. There is no undo: the parent queues the send the moment
+ * onSend fires. Keys are ignored while typing in a field.
  */
 export function SwipeCard({
   children,
   onPass,
   onSend,
+  onEdit,
   disabledSend,
 }: {
   children: ReactNode;
   onPass: () => void;
   onSend: () => void;
+  onEdit?: () => void;
   disabledSend?: boolean;
 }) {
   const [dx, setDx] = useState(0);
@@ -27,6 +30,8 @@ export function SwipeCard({
     if (dir === "right" && disabledSend) return;
     setFlying(dir);
     window.setTimeout(() => {
+      setFlying(null);
+      setDx(0);
       if (dir === "left") onPass();
       else onSend();
     }, 300);
@@ -34,13 +39,16 @@ export function SwipeCard({
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
       if (e.key === "ArrowLeft") commit("left");
-      else if (e.key === "ArrowRight" || e.key.toLowerCase() === "e") commit("right");
+      else if (e.key === "ArrowRight") commit("right");
+      else if (e.key.toLowerCase() === "e" && onEdit) onEdit();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [flying, disabledSend]);
+  }, [flying, disabledSend, onEdit]);
 
   const rot = dx / 18;
   const cls = flying === "left" ? "fly-left" : flying === "right" ? "fly-right" : "";

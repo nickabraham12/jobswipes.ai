@@ -17,11 +17,9 @@ function ConsentInner() {
 
   return (
     <OnboardingShell step="email" title="Allow access?" subtitle="This is a mock provider consent screen (USE_MOCKS=true).">
-      <div className="rounded-card border border-line bg-white p-5">
-        <p className="mb-4 text-body">
-          Job Swipe wants to read and send email on your behalf through your connected inbox.
-        </p>
-        <PillButton full onClick={() => (window.location.href = callback)}>
+      <div className="rounded-card border-[1.5px] border-line bg-white p-5">
+        <p className="mb-4 text-[15px] text-body">Job Swipe wants to read and send email on your behalf through your connected inbox.</p>
+        <PillButton full size="lg" onClick={() => (window.location.href = callback)}>
           Allow
         </PillButton>
       </div>

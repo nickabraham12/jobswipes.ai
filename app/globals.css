@@ -78,21 +78,72 @@ textarea {
   outline-offset: 2px;
 }
 
+/* Text inputs are pill-shaped (56px tall) in the wireframes; text areas use the card radius. */
 input,
 textarea,
 select {
   background: #fff;
   border: 1.5px solid var(--lav-line);
-  border-radius: 14px;
-  padding: 12px 14px;
+  border-radius: 999px;
+  padding: 14px 18px;
   font-size: 16px;
+  line-height: 1.5;
   color: var(--ink);
   width: 100%;
+  min-height: 52px;
+}
+
+textarea {
+  border-radius: 20px;
+  min-height: 120px;
+  resize: vertical;
+}
+
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"] {
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--purple);
+  outline: none;
 }
 
 input::placeholder,
 textarea::placeholder {
   color: #9b90ab;
+}
+
+/* Hide horizontal scrollbars on chip rows. */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Confetti dots on the "They replied!" screen. */
+@keyframes confettiFloat {
+  0% {
+    transform: translateY(0) rotate(0deg);
+  }
+  100% {
+    transform: translateY(-14px) rotate(25deg);
+  }
+}
+.confetti-dot {
+  position: absolute;
+  border-radius: 999px;
+  animation: confettiFloat 2.4s ease-in-out infinite alternate;
 }
 
 /* Card swipe animation helpers (deck). */

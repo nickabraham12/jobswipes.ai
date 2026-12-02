@@ -1,9 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Plus, Pause, Play, ArrowRight } from "lucide-react";
 import { api, patchJson } from "@/lib/client/api";
-import { PillButton, PillLink, Card, Spinner, MonoLabel } from "@/components/ui";
+import { PillLink, Spinner, StatTile, CountTile, TagPill, SendsToday } from "@/components/ui";
 
 type Stats = {
   sent: number;
@@ -20,13 +20,18 @@ type Campaign = {
   location: string | null;
   industry: string | null;
   posted_window: string;
+  company_sizes: string[];
+  require_recent_funding: boolean;
+  require_headcount_growth: boolean;
   status: string;
   next_pull_at: string | null;
   stats: Stats;
 };
 
+/** M7 / D3 · Campaigns. */
 export default function CampaignsPage() {
   const [campaigns, setCampaigns] = useState<Campaign[] | null>(null);
+  const [sends, setSends] = useState<{ sentToday: number; dailyLimit: number }>({ sentToday: 0, dailyLimit: 25 });
 
   async function load() {
     const d = await api<{ campaigns: Campaign[] }>("/api/campaigns");
@@ -34,6 +39,9 @@ export default function CampaignsPage() {
   }
   useEffect(() => {
     load().catch(() => setCampaigns([]));
+    api<{ sentToday: number; dailyLimit: number }>("/api/me")
+      .then((m) => setSends({ sentToday: m.sentToday ?? 0, dailyLimit: m.dailyLimit ?? 25 }))
+      .catch(() => {});
   }, []);
 
   async function toggle(c: Campaign) {
@@ -43,94 +51,122 @@ export default function CampaignsPage() {
 
   if (!campaigns) return <Spinner label="Loading campaigns" />;
 
+  const totals = campaigns.reduce(
+    (t, c) => ({
+      newThisWeek: t.newThisWeek + c.stats.newThisWeek,
+      sent: t.sent + c.stats.sent,
+      replied: t.replied + c.stats.replied,
+      interested: t.interested + c.stats.interested,
+    }),
+    { newThisWeek: 0, sent: 0, replied: 0, interested: 0 },
+  );
+
   return (
     <div>
-      <header className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl">Campaigns</h1>
-        <PillLink href="/campaigns/new">
-          <Plus size={18} /> New campaign
+      <header className="mb-5 flex items-start justify-between gap-4">
+        <div>
+          <h1 className="font-display text-[30px] font-extrabold leading-tight text-ink md:text-[28px]">Campaigns</h1>
+          <p className="mt-1 text-[14px] text-body md:text-[13px]">
+            <span className="hidden md:inline">Each campaign is a role you&apos;re going after. </span>New roles are pulled in every 7 days.
+          </p>
+        </div>
+        <PillLink href="/campaigns/new" className="shrink-0 md:hidden">
+          + New
+        </PillLink>
+        <PillLink href="/campaigns/new" size="sm" className="hidden shrink-0 md:inline-flex">
+          + New campaign
         </PillLink>
       </header>
 
+      {/* Mobile: sends today card */}
+      <SendsToday sent={sends.sentToday} limit={sends.dailyLimit} hint="Daily cap keeps your inbox out of spam. Resets at midnight." className="mb-4 md:hidden" />
+
+      {/* Desktop: summary tiles */}
+      <div className="mb-5 hidden grid-cols-4 gap-3 md:grid">
+        <StatTile label="New roles this week" value={totals.newThisWeek} />
+        <StatTile label="Sent" value={totals.sent} />
+        <StatTile label="Replied" value={totals.replied} />
+        <StatTile label="Interested" value={totals.interested} />
+      </div>
+
       {campaigns.length === 0 ? (
-        <Card className="text-center">
-          <p className="mb-4 text-body">Create your first campaign to start swiping.</p>
-          <PillLink href="/campaigns/new">
-            <Plus size={18} /> New campaign
-          </PillLink>
-        </Card>
+        <div className="rounded-card border-[1.5px] border-line bg-white p-6 text-center">
+          <h2 className="font-display text-xl font-extrabold text-ink">No campaigns yet</h2>
+          <p className="mb-5 mt-1 text-[14px] text-body">Create your first campaign to start swiping.</p>
+          <PillLink href="/campaigns/new">+ New campaign</PillLink>
+        </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {campaigns.map((c) => (
-            <Card key={c.id}>
-              <div className="mb-2 flex items-start justify-between gap-2">
-                <div>
-                  <h2 className="text-lg">{c.role}</h2>
-                  <p className="text-sm text-body">
-                    {[c.location, c.industry, windowLabel(c.posted_window)].filter(Boolean).join(" · ")}
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {campaigns.map((c) => {
+            const paused = c.status === "paused";
+            return (
+              <article key={c.id} className={`flex flex-col rounded-card border-[1.5px] border-line bg-white ${paused ? "opacity-70" : ""}`}>
+                <Link href={`/campaigns/${c.id}/deck`} className="block p-5 pb-4 text-ink">
+                  <div className="flex items-start justify-between gap-3">
+                    <h2 className="font-display text-[22px] font-extrabold leading-tight text-ink md:text-[19px]">{c.role}</h2>
+                    {paused ? (
+                      <TagPill tone="lavender">Paused</TagPill>
+                    ) : c.stats.newThisWeek > 0 ? (
+                      <TagPill tone="mint">
+                        +{c.stats.newThisWeek} <span className="hidden md:inline">new</span> this week
+                      </TagPill>
+                    ) : null}
+                  </div>
+                  <p className="mt-1 text-[15px] text-body md:text-[13px]">{describe(c)}</p>
+                  <div className="mt-4 grid grid-cols-3 gap-2">
+                    <CountTile value={c.stats.sent} label="Sent" />
+                    <CountTile value={c.stats.replied} label="Replied" />
+                    <CountTile value={c.stats.interested} label="Interested" />
+                  </div>
+                  <p className="mt-3 text-[12px] text-body md:hidden">
+                    {c.stats.jobsFound} jobs found · {c.stats.decisionMakers} decision makers · {c.stats.readyCount} ready to swipe
                   </p>
-                </div>
-                {c.stats.newThisWeek > 0 ? (
-                  <span className="rounded-pill bg-lavender px-3 py-1 text-xs font-semibold text-purple">
-                    +{c.stats.newThisWeek} this week
-                  </span>
-                ) : null}
-              </div>
-
-              <div className="my-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-body">
-                <span>
-                  <span className="font-semibold text-ink">{c.stats.jobsFound}</span> jobs found
-                </span>
-                <span>
-                  <span className="font-semibold text-ink">{c.stats.decisionMakers}</span> decision makers
-                </span>
-                <span>
-                  <span className="font-semibold text-ink">{c.stats.readyCount}</span> ready to swipe
-                </span>
-              </div>
-
-              <div className="my-4 grid grid-cols-3 gap-2 text-center">
-                <Stat label="Sent" value={c.stats.sent} />
-                <Stat label="Replied" value={c.stats.replied} />
-                <Stat label="Interested" value={c.stats.interested} />
-              </div>
-
-              <div className="flex items-center justify-between">
-                <MonoLabel>
-                  {c.status === "paused" ? "Paused" : `Next pull ${nextPull(c.next_pull_at)}`}
-                </MonoLabel>
-                <div className="flex gap-2">
-                  <PillButton variant="secondary" onClick={() => toggle(c)}>
-                    {c.status === "active" ? <Pause size={16} /> : <Play size={16} />}
-                    {c.status === "active" ? "Pause" : "Resume"}
-                  </PillButton>
-                  <PillLink href={`/campaigns/${c.id}/deck`}>
-                    Deck <ArrowRight size={16} />
-                  </PillLink>
-                </div>
-              </div>
-            </Card>
-          ))}
+                </Link>
+                <footer className="hidden items-center justify-between border-t-[1.5px] border-line px-4 py-2.5 md:flex">
+                  <span className="text-[12px] text-body">{paused ? "Paused · no new roles" : `Next pull: ${nextPull(c.next_pull_at)}`}</span>
+                  <div className="flex items-center gap-1">
+                    <button type="button" onClick={() => toggle(c)} className="min-h-[36px] rounded-pill px-3 text-[12px] font-semibold text-purple hover:bg-lavender">
+                      {paused ? "Resume" : "Pause"}
+                    </button>
+                    <PillLink href={`/campaigns/${c.id}/deck`} size="sm" variant={paused ? "lavender" : "primary"}>
+                      Start swiping
+                    </PillLink>
+                  </div>
+                </footer>
+              </article>
+            );
+          })}
         </div>
       )}
     </div>
   );
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-card bg-paper-2 py-3">
-      <div className="text-xl font-semibold text-ink">{value}</div>
-      <div className="label-mono">{label}</div>
-    </div>
-  );
+function describe(c: Campaign) {
+  const parts: string[] = [];
+  parts.push(department(c.role));
+  if (c.location) parts.push(c.location);
+  if (c.company_sizes?.length) parts.push(`${c.company_sizes.join(", ")} employees`);
+  if (c.require_recent_funding) parts.push("Raised in last 12 mo");
+  if (c.require_headcount_growth) parts.push("Hiring plans");
+  if (c.industry) parts.push(c.industry);
+  return parts.join(" · ");
 }
 
-function windowLabel(w: string) {
-  return w === "24h" ? "Past 24h" : w === "30d" ? "Past 30 days" : "Past 7 days";
+function department(role: string) {
+  const r = role.toLowerCase();
+  if (/market|growth|demand|brand|content/.test(r)) return "Marketing";
+  if (/sales|account|revenue|sdr|bdr/.test(r)) return "Sales";
+  if (/engineer|developer|software|data|devops/.test(r)) return "Engineering";
+  if (/product|design|ux/.test(r)) return "Product";
+  if (/finance|account/.test(r)) return "Finance";
+  if (/people|hr|talent|recruit/.test(r)) return "People";
+  return "Operations";
 }
+
 function nextPull(iso: string | null) {
   if (!iso) return "soon";
-  const days = Math.round((Date.parse(iso) - Date.now()) / 86400000);
-  return days <= 0 ? "due" : `in ${days}d`;
+  const d = new Date(iso);
+  if (d.getTime() <= Date.now()) return "due";
+  return d.toLocaleDateString(undefined, { weekday: "short" });
 }

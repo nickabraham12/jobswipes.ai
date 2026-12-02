@@ -6,7 +6,7 @@ import { json, error, withUser } from "@/lib/http";
 export const GET = withUser(async (user, _req, ctx) => {
   const { id } = await ctx.params;
   const m = await one(
-    `select m.*, j.title as job_title, j.company_name, j.company_website, j.job_url, j.posted_at, j.description,
+    `select m.*, j.title as job_title, j.company_name, j.company_website, j.job_url, j.posted_at, j.description, j.location as job_location,
             co.employees, co.revenue_range, co.last_funding, co.one_year_growth, co.news, co.scoops, co.org_chart
      from matches m
      join jobs j on j.id = m.job_id

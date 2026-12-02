@@ -6,8 +6,10 @@ import { json, withUser } from "@/lib/http";
  * bounce. Marks them celebrated so each only shows once.
  */
 export const GET = withUser(async (user) => {
-  const rows = await many<{ id: string; contact_name: string; company_name: string }>(
-    `select c.id, m.contact_name, j.company_name
+  const rows = await many<{ id: string; contact_name: string; contact_title: string; company_name: string; job_title: string; snippet: string | null }>(
+    `select c.id, m.contact_name, m.contact_title, j.company_name, j.title as job_title,
+            (select body from messages where match_id = c.match_id and direction = 'in' and classification = 'reply'
+             order by received_at desc nulls last limit 1) as snippet
      from conversations c join matches m on m.id = c.match_id join jobs j on j.id = m.job_id
      where c.user_id = $1 and c.status = 'replied' and c.celebrated = false
      order by c.last_message_at desc`,

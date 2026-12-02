@@ -2,76 +2,74 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, X } from "lucide-react";
 import { api, patchJson } from "@/lib/client/api";
 import { OnboardingShell } from "@/components/OnboardingShell";
-import { PillButton } from "@/components/ui";
+import { PillButton, TagPill } from "@/components/ui";
 
+const PLACEHOLDERS = ["What you did, the number, and where", "Another win (optional)", "One more (optional)"];
+
+/** M5 · What are you proudest of? */
 export default function OnboardingWinsPage() {
   const router = useRouter();
-  const [wins, setWins] = useState<string[]>([]);
-  const [draft, setDraft] = useState("");
+  const [wins, setWins] = useState<string[]>(["", "", ""]);
   const [firstRole, setFirstRole] = useState<string | null>(null);
 
   useEffect(() => {
     api<{ profile: { wins?: string[]; default_roles?: string[] } }>("/api/profile")
       .then((d) => {
-        if (d.profile?.wins?.length) setWins(d.profile.wins);
+        if (d.profile?.wins?.length) setWins([0, 1, 2].map((i) => d.profile.wins?.[i] ?? ""));
         setFirstRole(d.profile?.default_roles?.[0] ?? null);
       })
       .catch(() => {});
   }, []);
 
+  const filled = wins.map((w) => w.trim()).filter(Boolean);
+
   async function finish() {
-    await patchJson("/api/profile", { wins, onboarding_step: "done" });
+    await patchJson("/api/profile", { wins: filled, onboarding_step: "done" });
     const q = firstRole ? `?role=${encodeURIComponent(firstRole)}` : "";
     router.push(`/campaigns/new${q}`);
     router.refresh();
   }
 
-  const full = wins.length >= 3;
-
   return (
     <OnboardingShell
       step="wins"
-      title="Your best wins"
-      subtitle="Add up to 3 concrete results with numbers. These go straight into your emails."
+      title="What are you proudest of?"
+      subtitle="Two or three wins with numbers. We'll pick the best fit for each email."
       footer={
-        <PillButton full onClick={finish} disabled={wins.length === 0}>
+        <PillButton full size="lg" onClick={finish} disabled={filled.length === 0}>
           Find my first jobs
         </PillButton>
       }
     >
-      <div className="flex flex-col gap-2">
-        {wins.map((w, i) => (
-          <div key={i} className="flex items-center gap-2 rounded-card border border-line bg-white px-4 py-3">
-            <span className="flex-1 text-sm text-ink">{w}</span>
-            <button onClick={() => setWins((ws) => ws.filter((_, j) => j !== i))} aria-label="Remove win" className="text-body">
-              <X size={16} />
-            </button>
+      <div className="flex flex-col gap-3">
+        {PLACEHOLDERS.map((ph, i) => (
+          <div key={i} className="flex items-start gap-3">
+            <span className="mt-3 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lavender font-mono text-[13px] font-medium text-purple">
+              {i + 1}
+            </span>
+            <textarea
+              rows={2}
+              value={wins[i]}
+              onChange={(e) => setWins((ws) => ws.map((w, j) => (j === i ? e.target.value : w)))}
+              placeholder={ph}
+              className="!min-h-[80px]"
+            />
           </div>
         ))}
       </div>
 
-      {!full ? (
-        <form
-          className="mt-4 flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (draft) {
-              setWins((w) => [...w, draft]);
-              setDraft("");
-            }
-          }}
-        >
-          <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="grew pipeline 3x in 9 months at Acme" />
-          <PillButton type="submit" variant="secondary" disabled={!draft}>
-            <Plus size={18} />
-          </PillButton>
-        </form>
-      ) : (
-        <p className="mt-3 text-sm text-body">Max of 3 wins reached.</p>
-      )}
+      <div className="mt-5 rounded-[18px] border-[1.5px] border-line bg-white p-4">
+        <div className="flex items-start gap-3">
+          <TagPill tone="mint">Strong</TagPill>
+          <span className="text-[15px] text-ink">&ldquo;Grew pipeline from 2M to 6M in 9 months at Acme&rdquo;</span>
+        </div>
+        <div className="mt-3 flex items-start gap-3">
+          <TagPill tone="butter">Weak</TagPill>
+          <span className="text-[15px] text-ink">&ldquo;Responsible for pipeline&rdquo;</span>
+        </div>
+      </div>
     </OnboardingShell>
   );
 }
