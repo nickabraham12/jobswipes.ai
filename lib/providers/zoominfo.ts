@@ -127,97 +127,202 @@ async function zoomToken(): Promise<string> {
   return out.access_token;
 }
 
+// GTM.ai data API base + JSON:API media type. Request/response bodies are
+// { data: { type, attributes } } and results come back as data[].{id,attributes}.
+const ZI_BASE = "https://api.zoominfo.com/gtm";
+const ZI_MEDIA = "application/vnd.api+json";
+
+type ZiRecord = { id: string; attributes: any };
+
+/** Map our internal management levels to ZoomInfo's search enum values. */
+function mapManagementLevel(level?: string): string | undefined {
+  if (!level) return undefined;
+  const l = level.toLowerCase();
+  if (/(c-?level|chief|^c[a-z]o$|ceo|cto|cfo|cmo|coo|cio)/.test(l)) return "C Level Exec";
+  if (/(vp|vice president)/.test(l)) return "VP Level Exec";
+  if (/director/.test(l)) return "Director";
+  if (/board/.test(l)) return "Board Member";
+  if (/(manager|head|lead)/.test(l)) return "Manager";
+  return undefined;
+}
+
+/** Infer a coarse management level label from a job title (for org-chart use). */
+function levelFromTitle(title = ""): string {
+  const t = title.toLowerCase();
+  if (/(chief|ceo|cto|cfo|cmo|coo|cio|c-level)/.test(t)) return "C-Level";
+  if (/(vp|vice president)/.test(t)) return "VP";
+  if (/director/.test(t)) return "Director";
+  if (/(head|manager|lead)/.test(t)) return "Manager";
+  return "";
+}
+
 class RealZoomInfo implements ZoomInfo {
-  private async call<T>(userId: string, endpoint: string, path: string, body: unknown, credits = 0): Promise<T> {
-    const jwt = await zoomToken();
+  /** POST a JSON:API request to the GTM data API and return the data[] records. */
+  private async call(
+    userId: string,
+    endpoint: string,
+    path: string,
+    type: string,
+    attributes: Record<string, unknown>,
+    credits = 0,
+  ): Promise<ZiRecord[]> {
+    const token = await zoomToken();
     const out = await withBackoff(async () => {
-      const res = await fetch(`https://api.zoominfo.com${path}`, {
+      const res = await fetch(`${ZI_BASE}${path}`, {
         method: "POST",
-        headers: { authorization: `Bearer ${jwt}`, "content-type": "application/json" },
-        body: JSON.stringify(body),
+        headers: { authorization: `Bearer ${token}`, "content-type": ZI_MEDIA, accept: ZI_MEDIA },
+        body: JSON.stringify({ data: { type, attributes } }),
       });
-      if (!res.ok) throw new HttpError(res.status, `zoominfo ${endpoint} ${res.status}`);
-      return (await res.json()) as T;
+      if (!res.ok) throw new HttpError(res.status, `zoominfo ${endpoint} ${res.status}: ${await res.text()}`);
+      return (await res.json()) as { data?: ZiRecord[] };
     });
     await logProviderCall({ userId, provider: "zoominfo", endpoint, creditsUsed: credits });
-    return out;
+    return out.data ?? [];
   }
 
   async companyByDomain(userId: string, domain: string): Promise<CompanyData | null> {
-    // Real impl: companies/search (free) then companies/enrich (1 credit).
-    // Mapping left minimal here; wired fully during the contest window.
-    const data = await this.call<any>(userId, "companies/enrich", "/data/v1/companies/enrich", { companyDomain: domain }, 1);
-    const co = data?.data?.[0];
-    if (!co) return null;
-    return {
-      zoominfoCompanyId: String(co.id),
-      name: co.name,
-      domain,
-      employees: co.employeeCount ?? null,
-      revenueRange: co.revenueRange ?? null,
-      lastFunding: co.lastFundingRound
-        ? { round: co.lastFundingRound, date: co.lastFundingDate, amount: co.lastFundingAmount ?? null }
-        : null,
-      oneYearGrowth: co.employeeGrowth?.oneYear ?? null,
-      news: [],
-      scoops: [],
-      orgChart: null,
-    };
+    try {
+      const rows = await this.call(
+        userId,
+        "companies/enrich",
+        "/data/v1/companies/enrich",
+        "CompanyEnrich",
+        {
+          matchCompanyInput: [{ companyWebsite: `https://${domain}` }],
+          outputFields: [
+            "id", "name", "website", "employeeCount", "revenue", "revenueRange",
+            "primaryIndustry", "recentFundingAmount", "recentFundingDate", "employeeGrowth",
+          ],
+        },
+        1,
+      );
+      const co = rows[0];
+      if (!co) return null;
+      const a = co.attributes ?? {};
+      const growth = a.employeeGrowth?.oneYearGrowthRate;
+      return {
+        zoominfoCompanyId: String(co.id),
+        name: a.name ?? domain,
+        domain: (a.website ?? domain).replace(/^https?:\/\//, "").replace(/^www\./, ""),
+        employees: a.employeeCount ?? null,
+        revenueRange: a.revenueRange ?? null,
+        lastFunding: a.recentFundingDate
+          ? { round: "Funding", date: a.recentFundingDate, amount: a.recentFundingAmount != null ? String(a.recentFundingAmount) : null }
+          : null,
+        oneYearGrowth: growth != null ? Number(growth) / 100 : null,
+        news: [],
+        scoops: [],
+        orgChart: null,
+      };
+    } catch (e) {
+      console.error("zoominfo companyByDomain failed", e);
+      return null;
+    }
   }
 
   async orgChart(userId: string, companyId: string, department: string): Promise<OrgNode[]> {
-    const data = await this.call<any>(userId, "companies/org-chart/enrich", "/data/v1/companies/org-chart/enrich", { companyId, department });
-    return (data?.data ?? []).map((p: any) => ({
-      name: p.name,
-      title: p.jobTitle,
-      department: p.department ?? null,
-      managementLevel: p.managementLevel ?? null,
-    }));
+    try {
+      const rows = await this.call(userId, "contacts/search", "/data/v1/contacts/search", "ContactSearch", {
+        companyId,
+        department,
+        managementLevel: "C Level Exec,VP Level Exec,Director",
+      });
+      return rows.slice(0, 10).map((p) => {
+        const a = p.attributes ?? {};
+        return {
+          name: `${a.firstName ?? ""} ${a.lastName ?? ""}`.trim(),
+          title: a.jobTitle ?? "",
+          department,
+          managementLevel: levelFromTitle(a.jobTitle),
+        };
+      });
+    } catch (e) {
+      console.error("zoominfo orgChart failed", e);
+      return [];
+    }
   }
 
-  async searchContact(userId: string, companyId: string, opts: { name?: string; department?: string; managementLevel?: string }): Promise<ContactData | null> {
-    const data = await this.call<any>(userId, "contacts/search", "/data/v1/contacts/search", {
-      companyId,
-      fullName: opts.name,
-      department: opts.department,
-      managementLevel: opts.managementLevel,
-      requiredFields: ["email"],
-    });
-    const p = data?.data?.[0];
-    if (!p) return null;
-    return {
-      zoominfoPersonId: String(p.id),
-      name: p.name,
-      title: p.jobTitle,
-      email: null,
-      linkedinUrl: null,
-      department: p.department ?? null,
-      managementLevel: p.managementLevel ?? null,
-      pastEmployers: [],
-      school: null,
-    };
+  async searchContact(
+    userId: string,
+    companyId: string,
+    opts: { name?: string; department?: string; managementLevel?: string },
+  ): Promise<ContactData | null> {
+    try {
+      const attributes: Record<string, unknown> = { companyId };
+      if (opts.name) {
+        const parts = opts.name.trim().split(/\s+/);
+        attributes.firstName = parts[0];
+        if (parts.length > 1) attributes.lastName = parts.slice(1).join(" ");
+      }
+      if (opts.department) attributes.department = opts.department;
+      const level = mapManagementLevel(opts.managementLevel);
+      if (level) attributes.managementLevel = level;
+
+      const rows = await this.call(userId, "contacts/search", "/data/v1/contacts/search", "ContactSearch", attributes);
+      const p = rows[0];
+      if (!p) return null;
+      const a = p.attributes ?? {};
+      return {
+        zoominfoPersonId: String(p.id),
+        name: `${a.firstName ?? ""} ${a.lastName ?? ""}`.trim(),
+        title: a.jobTitle ?? "",
+        email: null,
+        linkedinUrl: null,
+        department: opts.department ?? null,
+        managementLevel: opts.managementLevel ?? (levelFromTitle(a.jobTitle) || null),
+        pastEmployers: [],
+        school: null,
+      };
+    } catch (e) {
+      console.error("zoominfo searchContact failed", e);
+      return null;
+    }
   }
 
   async enrichContact(userId: string, personId: string): Promise<ContactData | null> {
-    const data = await this.call<any>(userId, "contacts/enrich", "/data/v1/contacts/enrich", { personId }, 1);
-    const p = data?.data?.[0];
-    if (!p) return null;
-    return {
-      zoominfoPersonId: personId,
-      name: p.name,
-      title: p.jobTitle,
-      email: p.email ?? null,
-      linkedinUrl: p.linkedInUrl ?? null,
-      department: p.department ?? null,
-      managementLevel: p.managementLevel ?? null,
-      pastEmployers: p.employmentHistory?.map((e: any) => e.company) ?? [],
-      school: p.education?.[0]?.school ?? null,
-    };
+    try {
+      const rows = await this.call(
+        userId,
+        "contacts/enrich",
+        "/data/v1/contacts/enrich",
+        "ContactEnrich",
+        {
+          matchPersonInput: [{ personId: Number(personId) || personId }],
+          outputFields: [
+            "id", "firstName", "lastName", "email", "jobTitle", "managementLevel",
+            "jobFunction", "education", "employmentHistory", "companyName", "companyId",
+          ],
+        },
+        1,
+      );
+      const p = rows[0];
+      if (!p) return null;
+      const a = p.attributes ?? {};
+      const level = Array.isArray(a.managementLevel) ? a.managementLevel[0] : a.managementLevel;
+      const jobFn = Array.isArray(a.jobFunction) ? a.jobFunction[0] : a.jobFunction;
+      return {
+        zoominfoPersonId: String(p.id ?? personId),
+        name: `${a.firstName ?? ""} ${a.lastName ?? ""}`.trim(),
+        title: a.jobTitle ?? "",
+        email: a.email ?? null,
+        linkedinUrl: null,
+        department: (jobFn?.name ?? jobFn ?? null) as string | null,
+        managementLevel: level ?? null,
+        pastEmployers: (a.employmentHistory ?? [])
+          .map((e: any) => e.company?.companyName ?? e.companyName)
+          .filter(Boolean),
+        school: a.education?.[0]?.school ?? null,
+      };
+    } catch (e) {
+      console.error("zoominfo enrichContact failed", e);
+      return null;
+    }
   }
 
-  async signals(userId: string, companyId: string): Promise<Signal[]> {
-    const scoops = await this.call<any>(userId, "scoops/enrich", "/data/v1/scoops/enrich", { companyId });
-    return (scoops?.data ?? []).slice(0, 2).map((s: any) => ({ type: s.type, date: s.date, line: s.description }));
+  async signals(_userId: string, _companyId: string): Promise<Signal[]> {
+    // News/scoops are a separate ZoomInfo product surface; funding + growth from
+    // companyByDomain already drive the card. Left as a no-op for now.
+    return [];
   }
 }
 
