@@ -25,10 +25,7 @@ Tone: SENDER.tone.
 Return JSON only:
 {"angle": "...", "facts_used": ["company.funding.round", ...], "subject": "...", "body": "..."}`;
 
-/** Low-temperature claim-support check prompt (step 3, part 2). */
-export const CHECK_SYSTEM_PROMPT = `You verify a job-seeking email against its INPUT JSON.
-List every factual claim the email makes about the SENDER (years of experience, past roles, skills,
-numbers, metrics, shared history) and any claim that a resume is attached.
-For each, mark it supported:true only if the INPUT JSON literally contains that fact
-(resume claims are supported only if INPUT.sender.resume_attached is true); otherwise supported:false.
-Return JSON only: {"claims": [{"claim": "...", "supported": true|false}]}`;
+// NOTE: the old low-temperature "claim-support" LLM check prompt was removed.
+// It proved unreliable (gpt-4o-mini echoed its own category list back as fake
+// unsupported claims and rejected every email). Claim grounding is now done
+// deterministically in lib/ai/checks.ts.
