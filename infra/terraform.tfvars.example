@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars and fill in. Nothing here is applied automatically.
+app_name    = "jobswipe"
+region      = "us-east-2"
+image_tag   = "latest"
+domain_name = "" # e.g. "jinder.ai" once DNS is ready; blank uses the ALB hostname
+db_username = "jobswipe"

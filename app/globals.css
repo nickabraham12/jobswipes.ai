@@ -1,0 +1,116 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* leadgen.io brand kit (technical scope, Part 2). Purple on cream. */
+:root {
+  --ink: #1f1630;
+  --body: #4a4058;
+  --paper: #fbf8f3;
+  --paper-2: #f5f0e8;
+  --purple: #491d77;
+  --purple-deep: #2e0f4f;
+  --orchid: #ba62b9;
+  --lavender: #efe7f8;
+  --lav-line: #dccdee;
+  --line: #e6dfec;
+  --mint: #c2f4db;
+  --mint-ink: #0f6b47;
+  --butter: #f7ead5;
+  --butter-ink: #8a5a12;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  padding: 0;
+  margin: 0;
+}
+
+body {
+  background: var(--paper-2);
+  color: var(--ink);
+  font-family: var(--font-instrument), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.15;
+  margin: 0;
+}
+
+/* Small uppercase labels and counters (Geist Mono). */
+.label-mono {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+  color: var(--body);
+}
+
+a {
+  color: var(--purple);
+  text-decoration: none;
+}
+
+/* Touch targets are at least 44px (accessibility rule in the scope). */
+button,
+a,
+label,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 2px;
+}
+
+input,
+textarea,
+select {
+  background: #fff;
+  border: 1.5px solid var(--lav-line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 16px;
+  color: var(--ink);
+  width: 100%;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #9b90ab;
+}
+
+/* Card swipe animation helpers (deck). */
+@keyframes flyLeft {
+  to {
+    transform: translateX(-140%) rotate(-12deg);
+    opacity: 0;
+  }
+}
+@keyframes flyRight {
+  to {
+    transform: translateX(140%) rotate(12deg);
+    opacity: 0;
+  }
+}
+.fly-left {
+  animation: flyLeft 0.32s ease-in forwards;
+}
+.fly-right {
+  animation: flyRight 0.32s ease-in forwards;
+}

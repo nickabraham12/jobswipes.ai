@@ -1,0 +1,48 @@
+variable "app_name" {
+  type        = string
+  default     = "jobswipe"
+  description = "Short name used to prefix all resources."
+}
+
+variable "region" {
+  type        = string
+  default     = "us-east-2"
+  description = "AWS region (matches the team's Leadbird stack)."
+}
+
+variable "vpc_cidr" {
+  type    = string
+  default = "10.42.0.0/16"
+}
+
+variable "image_tag" {
+  type        = string
+  default     = "latest"
+  description = "Container image tag the services run (prod pins a git SHA)."
+}
+
+variable "domain_name" {
+  type        = string
+  default     = ""
+  description = "Public hostname for the app (ACM cert + ALB). Optional until DNS is ready."
+}
+
+variable "db_username" {
+  type    = string
+  default = "jobswipe"
+}
+
+variable "db_instance_class" {
+  type    = string
+  default = "db.t4g.micro"
+}
+
+variable "web_desired_count" {
+  type    = number
+  default = 1
+}
+
+variable "worker_desired_count" {
+  type    = number
+  default = 1
+}
