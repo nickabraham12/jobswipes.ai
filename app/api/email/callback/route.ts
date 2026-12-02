@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { one, exec } from "@/lib/db/client";
 import { appBaseUrl } from "@/lib/env";
-import { getUnipileAccount } from "@/lib/providers/unipile";
+import { getUnipileAccount, registerInboundWebhooks } from "@/lib/providers/unipile";
 
 /**
  * Unipile redirect target. Verifies the state, saves the connected account, and
@@ -44,6 +44,7 @@ export async function GET(req: Request) {
       `update email_accounts set unipile_account_id = $2, status = 'running', connected_at = now() where user_id = $1`,
       [row.user_id, accountId],
     );
+    await registerInboundWebhooks(accountId).catch(() => {});
     return NextResponse.redirect(`${base}/settings?connected=1`);
   }
 
@@ -55,6 +56,7 @@ export async function GET(req: Request) {
     [row.user_id, accountId, provider, emailAddr ?? `${provider.toLowerCase()}@example.com`],
   );
   await exec(`update profiles set onboarding_step = 'linkedin' where user_id = $1 and onboarding_step = 'email'`, [row.user_id]);
+  await registerInboundWebhooks(accountId).catch(() => {});
 
   return NextResponse.redirect(`${base}/onboarding/linkedin`);
 }

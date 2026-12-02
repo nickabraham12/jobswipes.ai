@@ -132,6 +132,46 @@ export async function getUnipileAccount(
   }
 }
 
+/**
+ * Register the per-account Unipile v2 webhooks for a freshly connected account:
+ * inbound mail (reply detection) and account-status changes. v2 webhooks are
+ * scoped to one account and live under /{source}/webhooks, carrying our shared
+ * secret as a custom header. Best-effort and no-op in mock mode; callers should
+ * not fail the connect flow if this throws.
+ */
+export async function registerInboundWebhooks(accountId: string): Promise<void> {
+  if (USE_MOCKS) return;
+  const secret = process.env.UNIPILE_WEBHOOK_SECRET;
+  const requestUrl = `${appBaseUrl()}/api/webhooks/unipile`;
+  const extraHeaders = secret ? [{ key: UNIPILE_WEBHOOK_SECRET_HEADER, value: secret }] : [];
+  const sources: Array<{ path: string; events: string[] }> = [
+    { path: "email/webhooks", events: ["mail_received"] },
+    {
+      path: "account_status/webhooks",
+      events: ["creation_success", "reconnected", "sync_success", "error", "credentials", "stopped", "permissions", "deleted"],
+    },
+  ];
+  for (const s of sources) {
+    try {
+      const res = await fetch(`${unipileBase()}/${s.path}`, {
+        method: "POST",
+        headers: { "X-API-KEY": unipileKey(), "content-type": "application/json" },
+        body: JSON.stringify({
+          account_id: accountId,
+          request_url: requestUrl,
+          name: "jobswipe",
+          format: "json",
+          events: s.events,
+          headers: extraHeaders,
+        }),
+      });
+      if (!res.ok) console.error(`unipile webhook ${s.path} ${res.status}: ${await res.text()}`);
+    } catch (e) {
+      console.error(`unipile webhook ${s.path} failed`, e);
+    }
+  }
+}
+
 export function unipile(): Unipile {
   return USE_MOCKS ? new MockUnipile() : new RealUnipile();
 }
