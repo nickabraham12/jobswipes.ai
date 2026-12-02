@@ -27,6 +27,19 @@ variable "domain_name" {
   description = "Public hostname for the app (ACM cert + ALB). Optional until DNS is ready."
 }
 
+variable "google_client_id" {
+  type        = string
+  default     = ""
+  description = "Google OAuth client id for Cognito 'Sign in with Google'. Empty disables it."
+}
+
+variable "google_client_secret" {
+  type        = string
+  default     = ""
+  sensitive   = true
+  description = "Google OAuth client secret (paired with google_client_id)."
+}
+
 variable "db_username" {
   type    = string
   default = "jobswipe"

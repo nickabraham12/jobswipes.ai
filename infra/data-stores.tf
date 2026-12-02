@@ -62,18 +62,49 @@ resource "aws_cognito_user_pool" "main" {
   username_attributes      = ["email"]
 }
 
+# Hosted-UI domain (Cognito prefix domain). Gives Google a redirect target at
+# https://<domain>.auth.<region>.amazoncognito.com/oauth2/idpresponse.
+resource "aws_cognito_user_pool_domain" "main" {
+  domain       = "${local.name}-${random_id.suffix.hex}"
+  user_pool_id = aws_cognito_user_pool.main.id
+}
+
+# Google identity provider (only when Google OAuth creds are supplied).
+resource "aws_cognito_identity_provider" "google" {
+  count         = var.google_client_id != "" ? 1 : 0
+  user_pool_id  = aws_cognito_user_pool.main.id
+  provider_name = "Google"
+  provider_type = "Google"
+
+  provider_details = {
+    client_id        = var.google_client_id
+    client_secret    = var.google_client_secret
+    authorize_scopes = "openid email profile"
+  }
+
+  attribute_mapping = {
+    email          = "email"
+    email_verified = "email_verified"
+    name           = "name"
+    username       = "sub"
+  }
+}
+
 resource "aws_cognito_user_pool_client" "web" {
   name            = "${local.name}-web"
   user_pool_id    = aws_cognito_user_pool.main.id
   generate_secret = true
   # Server-side email+password sign-in (InitiateAuth) from our own API, plus
-  # refresh. The hosted OAuth code flow stays enabled for Google/Microsoft.
+  # refresh. The hosted OAuth code flow is used for Google sign-in.
   explicit_auth_flows                  = ["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH", "ALLOW_USER_SRP_AUTH"]
   allowed_oauth_flows                  = ["code"]
   allowed_oauth_scopes                 = ["email", "openid", "profile"]
   allowed_oauth_flows_user_pool_client = true
-  supported_identity_providers         = ["COGNITO"]
+  supported_identity_providers         = concat(["COGNITO"], var.google_client_id != "" ? ["Google"] : [])
   callback_urls                        = [var.domain_name != "" ? "https://${var.domain_name}/api/auth/callback" : "http://localhost:3000/api/auth/callback"]
+  logout_urls                          = [var.domain_name != "" ? "https://${var.domain_name}/login" : "http://localhost:3000/login"]
+
+  depends_on = [aws_cognito_identity_provider.google]
 }
 
 # --- Secrets Manager (loaded into tasks at start) --------------------------

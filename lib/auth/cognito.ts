@@ -25,6 +25,56 @@ export function cognitoConfig(): CognitoConfig | null {
   return { issuer, clientId };
 }
 
+export type HostedUiConfig = { domain: string; clientId: string; clientSecret?: string };
+
+/** Cognito Hosted UI config (OAuth code flow for Google sign-in). */
+export function hostedUiConfig(): HostedUiConfig | null {
+  const domain = process.env.COGNITO_DOMAIN?.replace(/\/$/, "");
+  const clientId = process.env.COGNITO_CLIENT_ID;
+  if (!domain || !clientId) return null;
+  return { domain, clientId, clientSecret: process.env.COGNITO_CLIENT_SECRET };
+}
+
+/** True when a federated IdP (Google) is wired up for Hosted UI sign-in. */
+export function googleSsoEnabled(): boolean {
+  return process.env.GOOGLE_SSO_ENABLED === "true" && Boolean(hostedUiConfig());
+}
+
+/** Build the Hosted UI authorize URL for a federated identity provider. */
+export function hostedUiAuthorizeUrl(provider: string, redirectUri: string): string | null {
+  const cfg = hostedUiConfig();
+  if (!cfg) return null;
+  const params = new URLSearchParams({
+    response_type: "code",
+    client_id: cfg.clientId,
+    redirect_uri: redirectUri,
+    scope: "openid email profile",
+    identity_provider: provider,
+  });
+  return `${cfg.domain}/oauth2/authorize?${params.toString()}`;
+}
+
+/** Exchange an authorization code for tokens; returns the id token. */
+export async function cognitoExchangeCode(code: string, redirectUri: string): Promise<string> {
+  const cfg = hostedUiConfig();
+  if (!cfg) throw new AuthError("Hosted UI is not configured.", "NotConfigured");
+  const body = new URLSearchParams({
+    grant_type: "authorization_code",
+    client_id: cfg.clientId,
+    code,
+    redirect_uri: redirectUri,
+  });
+  const headers: Record<string, string> = { "content-type": "application/x-www-form-urlencoded" };
+  if (cfg.clientSecret) {
+    headers.authorization = `Basic ${Buffer.from(`${cfg.clientId}:${cfg.clientSecret}`).toString("base64")}`;
+  }
+  const res = await fetch(`${cfg.domain}/oauth2/token`, { method: "POST", headers, body });
+  if (!res.ok) throw new AuthError(`Token exchange failed (${res.status}).`, "TokenExchangeFailed");
+  const out = (await res.json()) as { id_token?: string };
+  if (!out.id_token) throw new AuthError("No id token returned.", "NoToken");
+  return out.id_token;
+}
+
 const jwksCache = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 
 function jwks(issuer: string) {

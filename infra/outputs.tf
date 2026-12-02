@@ -24,6 +24,16 @@ output "cognito_client_id" {
   value = aws_cognito_user_pool_client.web.id
 }
 
+output "cognito_hosted_ui" {
+  value       = "https://${aws_cognito_user_pool_domain.main.domain}.auth.${var.region}.amazoncognito.com"
+  description = "Cognito Hosted UI base URL."
+}
+
+output "google_redirect_uri" {
+  value       = "https://${aws_cognito_user_pool_domain.main.domain}.auth.${var.region}.amazoncognito.com/oauth2/idpresponse"
+  description = "Authorized redirect URI to register in the Google Cloud OAuth client."
+}
+
 output "s3_bucket" {
   value = aws_s3_bucket.files.bucket
 }

@@ -15,7 +15,15 @@ import { PillButton, Field } from "@/components/ui";
  * sign-up. In mock/dev mode every path sets a dev session via the same
  * endpoints so local development works without credentials.
  */
-export function AuthForm({ mode, real = false }: { mode: "login" | "signup"; real?: boolean }) {
+export function AuthForm({
+  mode,
+  real = false,
+  googleEnabled = false,
+}: {
+  mode: "login" | "signup";
+  real?: boolean;
+  googleEnabled?: boolean;
+}) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,12 +39,8 @@ export function AuthForm({ mode, real = false }: { mode: "login" | "signup"; rea
     router.refresh();
   }
 
-  /** Dev/mock SSO (and real-mode SSO is not wired yet). */
+  /** Dev/mock SSO: seed a dev session via the login endpoint. */
   async function sso(withEmail: string) {
-    if (real) {
-      setErr("Google and Microsoft sign-in aren't set up yet — use email and password.");
-      return;
-    }
     setErr(null);
     setBusy("sso");
     try {
@@ -46,6 +50,28 @@ export function AuthForm({ mode, real = false }: { mode: "login" | "signup"; rea
       setErr((e as Error).message);
       setBusy(null);
     }
+  }
+
+  /** Google: real mode -> Cognito Hosted UI; mock mode -> dev session. */
+  function startGoogle() {
+    if (real) {
+      if (!googleEnabled) {
+        setErr("Google sign-in isn't set up yet — use email and password.");
+        return;
+      }
+      window.location.href = "/api/auth/oauth?provider=Google";
+      return;
+    }
+    sso("google.user@example.com");
+  }
+
+  /** Microsoft SSO is not wired in real mode yet. */
+  function startMicrosoft() {
+    if (real) {
+      setErr("Microsoft sign-in isn't set up yet — use email and password.");
+      return;
+    }
+    sso("outlook.user@example.com");
   }
 
   async function submitForm() {
@@ -154,10 +180,10 @@ export function AuthForm({ mode, real = false }: { mode: "login" | "signup"; rea
       ) : (
         <>
           <div className="flex flex-col gap-3">
-            <PillButton variant="secondary" full onClick={() => sso("google.user@example.com")} disabled={!!busy}>
+            <PillButton variant="secondary" full onClick={startGoogle} disabled={!!busy}>
               Continue with Google
             </PillButton>
-            <PillButton variant="secondary" full onClick={() => sso("outlook.user@example.com")} disabled={!!busy}>
+            <PillButton variant="secondary" full onClick={startMicrosoft} disabled={!!busy}>
               Continue with Microsoft
             </PillButton>
           </div>
