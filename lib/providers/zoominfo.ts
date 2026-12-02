@@ -104,18 +104,27 @@ class MockZoomInfo implements ZoomInfo {
   }
 }
 
-// --- Real client (contest window). OAuth client-credentials + data API. -----
+// --- Real client (contest window). GTM.ai OAuth client-credentials + data API.
+// Token endpoint: POST https://api.zoominfo.com/gtm/oauth/v1/token (form-encoded,
+// grant_type=client_credentials) -> { access_token, expires_in, token_type }.
+let zoomTokenCache: { token: string; expiresAt: number } | null = null;
+
 async function zoomToken(): Promise<string> {
   const id = process.env.ZOOMINFO_CLIENT_ID;
   const secret = process.env.ZOOMINFO_CLIENT_SECRET;
   if (!id || !secret) throw new Error("ZOOMINFO_CLIENT_ID / ZOOMINFO_CLIENT_SECRET not set.");
-  const res = await fetch("https://api.zoominfo.com/authenticate", {
+  if (zoomTokenCache && zoomTokenCache.expiresAt > Date.now() + 30_000) {
+    return zoomTokenCache.token;
+  }
+  const res = await fetch("https://api.zoominfo.com/gtm/oauth/v1/token", {
     method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ clientId: id, clientSecret: secret }),
+    headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
+    body: new URLSearchParams({ grant_type: "client_credentials", client_id: id, client_secret: secret }),
   });
-  if (!res.ok) throw new HttpError(res.status, "zoominfo auth failed");
-  return ((await res.json()) as { jwt: string }).jwt;
+  if (!res.ok) throw new HttpError(res.status, `zoominfo auth failed ${res.status}: ${await res.text()}`);
+  const out = (await res.json()) as { access_token: string; expires_in?: number };
+  zoomTokenCache = { token: out.access_token, expiresAt: Date.now() + (out.expires_in ?? 3600) * 1000 };
+  return out.access_token;
 }
 
 class RealZoomInfo implements ZoomInfo {
