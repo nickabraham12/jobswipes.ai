@@ -23,7 +23,7 @@ variable "image_tag" {
 
 variable "domain_name" {
   type        = string
-  default     = ""
+  default     = "jinder.ai"
   description = "Public hostname for the app (ACM cert + ALB). Optional until DNS is ready."
 }
 

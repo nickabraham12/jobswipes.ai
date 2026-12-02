@@ -32,75 +32,103 @@ class MockUnipile implements Unipile {
   }
 }
 
-class RealUnipile implements Unipile {
-  private dsn() {
-    const dsn = process.env.UNIPILE_DSN;
-    if (!dsn) throw new Error("UNIPILE_DSN not set.");
-    return dsn.replace(/\/$/, "");
-  }
-  private key() {
-    const key = process.env.UNIPILE_API_KEY;
-    if (!key) throw new Error("UNIPILE_API_KEY not set.");
-    return key;
-  }
+/** Base URL of the Unipile API (v2). e.g. https://api.unipile.com/v2 */
+function unipileBase(): string {
+  const dsn = process.env.UNIPILE_DSN;
+  if (!dsn) throw new Error("UNIPILE_DSN not set.");
+  return dsn.replace(/\/$/, "");
+}
 
-  async createAuthLink(userId: string, opts: { provider?: "GOOGLE" | "OUTLOOK" | "BOTH"; reconnect?: boolean; accountId?: string; state: string }): Promise<UnipileAuthLink> {
-    const providers = opts.provider === "BOTH" ? "*:EMAILS" : opts.provider ?? "*:EMAILS";
+function unipileKey(): string {
+  const key = process.env.UNIPILE_API_KEY;
+  if (!key) throw new Error("UNIPILE_API_KEY not set.");
+  return key;
+}
+
+class RealUnipile implements Unipile {
+  async createAuthLink(
+    userId: string,
+    opts: { provider?: "GOOGLE" | "OUTLOOK" | "BOTH"; reconnect?: boolean; accountId?: string; state: string },
+  ): Promise<UnipileAuthLink> {
+    // Unipile hosts the provider OAuth, then redirects to redirect_uri with
+    // ?account_id&provider&state (or ?error_title on failure). v2 requires the
+    // redirect_uri to be https (http only for localhost).
     const body: Record<string, unknown> = {
-      type: opts.reconnect ? "reconnect" : "create",
-      expiresOn: new Date(Date.now() + 10 * 60_000).toISOString(),
-      api_url: this.dsn(),
-      success_redirect_url: `${appBaseUrl()}/api/email/callback?state=${encodeURIComponent(opts.state)}`,
-      failure_redirect_url: `${appBaseUrl()}/onboarding/email?error=1`,
-      notify_url: `${appBaseUrl()}/api/webhooks/unipile`,
-      name: opts.state,
+      expires_on: new Date(Date.now() + 10 * 60_000).toISOString().replace(/(\.\d{3})\d*Z$/, "$1Z"),
+      redirect_uri: `${appBaseUrl()}/api/email/callback`,
+      state: opts.state,
     };
-    if (opts.accountId) body.reconnect_account = opts.accountId;
-    else body.providers = providers;
+    if (opts.reconnect && opts.accountId) {
+      body.account_id = opts.accountId;
+    } else {
+      body.providers =
+        opts.provider === "GOOGLE" || opts.provider === "OUTLOOK" ? [opts.provider] : "*:EMAILS";
+    }
 
     const out = await withBackoff(async () => {
-      const res = await fetch(`${this.dsn()}/api/v1/hosted/accounts/link`, {
+      const res = await fetch(`${unipileBase()}/auth/link`, {
         method: "POST",
-        headers: { "X-API-KEY": this.key(), "content-type": "application/json" },
+        headers: { "X-API-KEY": unipileKey(), "content-type": "application/json" },
         body: JSON.stringify(body),
       });
-      if (!res.ok) throw new HttpError(res.status, `unipile link ${res.status}`);
-      return (await res.json()) as { url: string };
+      if (!res.ok) throw new HttpError(res.status, `unipile link ${res.status}: ${await res.text()}`);
+      return (await res.json()) as { link: string };
     });
     await logProviderCall({ userId, provider: "unipile", endpoint: "auth/link" });
-    return { url: out.url, state: opts.state };
+    return { url: out.link, state: opts.state };
   }
 
   async sendEmail(userId: string, input: UnipileSendInput): Promise<UnipileSendResult> {
     const out = await withBackoff(async () => {
-      const res = await fetch(`${this.dsn()}/api/v1/emails`, {
+      const res = await fetch(`${unipileBase()}/${encodeURIComponent(input.accountId)}/emails/send`, {
         method: "POST",
-        headers: { "X-API-KEY": this.key(), "content-type": "application/json" },
+        headers: { "X-API-KEY": unipileKey(), "content-type": "application/json" },
         body: JSON.stringify({
-          account_id: input.accountId,
-          to: [{ display_name: input.to.name, identifier: input.to.email }],
+          to: [{ email: input.to.email, display_name: input.to.name }],
           subject: input.subject,
-          body: input.html,
-          reply_to: input.replyToProviderId,
+          html: input.html,
+          plain_text: input.plainText,
+          ...(input.replyToProviderId ? { reply_to_provider_id: input.replyToProviderId } : {}),
         }),
       });
-      if (!res.ok) throw new HttpError(res.status, `unipile send ${res.status}`);
-      return (await res.json()) as { id: string; thread_id: string };
+      if (!res.ok) throw new HttpError(res.status, `unipile send ${res.status}: ${await res.text()}`);
+      return (await res.json()) as { id?: string; message_id?: string };
     });
     await logProviderCall({ userId, provider: "unipile", endpoint: "emails/send" });
-    return { emailId: out.id, threadId: out.thread_id };
+    const id = out.id || out.message_id || "";
+    return { emailId: id, threadId: out.message_id || id };
   }
 
   async disconnect(userId: string, accountId: string): Promise<void> {
     await withBackoff(async () => {
-      const res = await fetch(`${this.dsn()}/api/v1/accounts/${accountId}`, {
+      const res = await fetch(`${unipileBase()}/accounts/${encodeURIComponent(accountId)}`, {
         method: "DELETE",
-        headers: { "X-API-KEY": this.key() },
+        headers: { "X-API-KEY": unipileKey() },
       });
       if (!res.ok && res.status !== 404) throw new HttpError(res.status, `unipile delete ${res.status}`);
       return true;
     });
     await logProviderCall({ userId, provider: "unipile", endpoint: "accounts/delete" });
+  }
+}
+
+/**
+ * Fetch a connected account (v2). Returns the email (stored in `name` for mail
+ * accounts) and provider. Real mode only; returns null in mock mode or on error.
+ */
+export async function getUnipileAccount(
+  accountId: string,
+): Promise<{ email: string | null; provider: string | null } | null> {
+  if (USE_MOCKS) return null;
+  try {
+    const res = await fetch(`${unipileBase()}/accounts/${encodeURIComponent(accountId)}`, {
+      headers: { "X-API-KEY": unipileKey(), accept: "application/json" },
+    });
+    if (!res.ok) return null;
+    const acc = (await res.json()) as { name?: string; provider?: string };
+    return { email: acc.name ?? null, provider: acc.provider ?? null };
+  } catch {
+    return null;
   }
 }
 

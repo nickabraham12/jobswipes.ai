@@ -1,24 +1,34 @@
 import { NextResponse } from "next/server";
 import { one, exec } from "@/lib/db/client";
 import { appBaseUrl } from "@/lib/env";
+import { getUnipileAccount } from "@/lib/providers/unipile";
 
 /**
  * Unipile redirect target. Verifies the state, saves the connected account, and
  * advances onboarding. Public route (no session) - security is the state token.
+ * v2 appends ?account_id&provider&state on success, or ?error_title on failure.
  */
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const state = url.searchParams.get("state");
   const accountId = url.searchParams.get("account_id");
-  const errorType = url.searchParams.get("error_type");
-  const provider = (url.searchParams.get("provider") ?? "GOOGLE").toUpperCase();
-  const emailAddr = url.searchParams.get("email");
+  const errorType =
+    url.searchParams.get("error_title") ||
+    url.searchParams.get("error_type") ||
+    url.searchParams.get("error");
+  let provider = (url.searchParams.get("provider") ?? "GOOGLE").toUpperCase();
+  let emailAddr = url.searchParams.get("email");
 
   const base = appBaseUrl();
 
   if (errorType || !state || !accountId) {
     return NextResponse.redirect(`${base}/onboarding/email?error=1`);
   }
+
+  // v2 doesn't pass the email in the redirect; fetch it from the account.
+  const acct = await getUnipileAccount(accountId);
+  if (acct?.email) emailAddr = acct.email;
+  if (acct?.provider) provider = acct.provider.toUpperCase();
 
   const row = await one<{ user_id: string; reconnect: boolean; expires_at: string }>(
     `select user_id, reconnect, expires_at from oauth_states where state = $1`,
