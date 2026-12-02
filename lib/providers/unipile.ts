@@ -61,8 +61,10 @@ class RealUnipile implements Unipile {
     if (opts.reconnect && opts.accountId) {
       body.account_id = opts.accountId;
     } else {
+      // v2 provider names are lowercase ("google"/"outlook"); "*:EMAILS" offers
+      // Gmail + Outlook + IMAP. Uppercase values are rejected in v2.
       body.providers =
-        opts.provider === "GOOGLE" || opts.provider === "OUTLOOK" ? [opts.provider] : "*:EMAILS";
+        opts.provider === "GOOGLE" ? "google" : opts.provider === "OUTLOOK" ? "outlook" : "*:EMAILS";
     }
 
     const out = await withBackoff(async () => {
