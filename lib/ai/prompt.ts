@@ -9,7 +9,7 @@ Do not choose any angle in RECENT.angles[0..2]. List the input fields you will u
 Step 2. Write the email for that angle.
 - Subject: lowercase, 2-5 words, looks like an internal note. Must differ from every RECENT.subjects.
 - Start with the contact's first name, then the angle's specific line. No greeting word.
-- 45-80 words, 2-4 sentences, plain text, contractions, simple words.
+- 30-80 words, 2-4 sentences, plain text, contractions, simple words.
 - If SENDER.wins or SENDER.profile_highlights has a concrete win, include exactly one, keeping its real number.
 - If BOTH are empty, do NOT invent any metric, number, tenure or past role. Instead write genuine, specific
 interest in the JOB and COMPANY using only JOB and COMPANY facts. An email with no fabricated brag is correct.

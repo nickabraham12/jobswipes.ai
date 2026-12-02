@@ -41,7 +41,7 @@ function mockWrite(input: WriterInput, angle: Angle): WriterOutput {
   // that relies only on JOB facts (never a fabricated brag).
   const interest = win
     ? ` I'd bring that same focus to the ${role} seat.`
-    : ` I've been focused on ${role.toLowerCase()} work and would love to do it at ${company}.`;
+    : ` I've spent my time focused on ${role.toLowerCase()} work and would really like to do it at ${company}, which is why your post stood out.`;
   const q = closing(input);
   const li = input.sender.linkedin_url ?? "linkedin.com/in/me";
   const resumeLine = input.sender.resume_attached ? " Resume's attached in case it's useful." : "";
