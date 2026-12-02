@@ -42,6 +42,8 @@ const ANGLE_LABEL: Record<string, string> = {
   short: "Short and direct",
 };
 
+type DeckStats = { jobsFound: number; decisionMakers: number; readyCount: number };
+
 export default function DeckPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [cards, setCards] = useState<DeckCard[] | null>(null);
@@ -50,13 +52,22 @@ export default function DeckPage({ params }: { params: Promise<{ id: string }> }
   const [sentToday, setSentToday] = useState(0);
   const [limit, setLimit] = useState(25);
   const [err, setErr] = useState<string | null>(null);
+  const [building, setBuilding] = useState(false);
+  const [stats, setStats] = useState<DeckStats | null>(null);
 
   useEffect(() => {
-    api<{ cards: DeckCard[]; dailyLimitReached: boolean; sentToday: number; dailyLimit: number }>(
-      `/api/campaigns/${id}/deck`,
-    )
+    api<{
+      cards: DeckCard[];
+      building: boolean;
+      stats: DeckStats;
+      dailyLimitReached: boolean;
+      sentToday: number;
+      dailyLimit: number;
+    }>(`/api/campaigns/${id}/deck`)
       .then((d) => {
         setCards(d.cards);
+        setBuilding(d.building);
+        setStats(d.stats);
         setLimitReached(d.dailyLimitReached);
         setSentToday(d.sentToday);
         setLimit(d.dailyLimit);
@@ -67,6 +78,7 @@ export default function DeckPage({ params }: { params: Promise<{ id: string }> }
   if (!cards) return <Spinner label="Finding decision makers…" />;
 
   const card = cards[i];
+  const remaining = Math.max(0, cards.length - i);
 
   async function pass() {
     if (!card) return;
@@ -85,9 +97,7 @@ export default function DeckPage({ params }: { params: Promise<{ id: string }> }
   }
 
   if (!card) {
-    return (
-      <EmptyDeck caughtUp={cards.length > 0} />
-    );
+    return <EmptyDeck caughtUp={cards.length > 0} building={building} stats={stats} />;
   }
 
   return (
@@ -100,6 +110,20 @@ export default function DeckPage({ params }: { params: Promise<{ id: string }> }
           {sentToday}/{limit} sent today
         </MonoLabel>
       </header>
+
+      {stats ? (
+        <div className="mb-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-body">
+          <span>
+            <span className="font-semibold text-ink">{stats.jobsFound}</span> jobs found
+          </span>
+          <span>
+            <span className="font-semibold text-ink">{stats.decisionMakers}</span> decision makers
+          </span>
+          <span>
+            <span className="font-semibold text-ink">{remaining}</span> left to swipe
+          </span>
+        </div>
+      ) : null}
 
       {limitReached ? (
         <Card className="mb-4 bg-butter text-center text-butter-ink">
@@ -221,16 +245,48 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-function EmptyDeck({ caughtUp }: { caughtUp: boolean }) {
+function EmptyDeck({
+  caughtUp,
+  building,
+  stats,
+}: {
+  caughtUp: boolean;
+  building: boolean;
+  stats: DeckStats | null;
+}) {
+  // The pull has finished but produced nothing to swipe.
+  const noResults = !caughtUp && !building && (stats?.readyCount ?? 0) === 0;
+  const foundJobsButNoContacts = noResults && (stats?.jobsFound ?? 0) > 0;
+
+  let title: string;
+  let message: string;
+  if (caughtUp) {
+    title = "All caught up";
+    message = "You've gone through every ready card. New roles arrive on the next weekly pull.";
+  } else if (building) {
+    title = "Finding your first jobs";
+    message = "We're pulling live posts and finding decision makers. Check back shortly.";
+  } else if (foundJobsButNoContacts) {
+    title = "No decision makers yet";
+    message = `We found ${stats!.jobsFound} job${stats!.jobsFound === 1 ? "" : "s"} but couldn't confirm a reachable decision maker for them. Try a broader role or location.`;
+  } else {
+    title = "No results found";
+    message =
+      "No live job posts matched this search. Try a broader role (for example \"Sales Development Representative\"), a wider location, or a longer posting window.";
+  }
+
   return (
     <div className="mx-auto max-w-md pt-16 text-center">
-      <h1 className="mb-2 text-2xl">{caughtUp ? "All caught up" : "Finding your first jobs"}</h1>
-      <p className="mb-6 text-body">
-        {caughtUp
-          ? "You've gone through every ready card. New roles arrive on the next weekly pull."
-          : "We're pulling live posts and finding decision makers. Check back shortly."}
-      </p>
-      <PillLink href="/campaigns">Back to campaigns</PillLink>
+      <h1 className="mb-2 text-2xl">{title}</h1>
+      <p className="mb-6 text-body">{message}</p>
+      <div className="flex justify-center gap-3">
+        <PillLink href="/campaigns">Back to campaigns</PillLink>
+        {noResults ? (
+          <PillLink href="/campaigns/new" variant="ghost">
+            New campaign
+          </PillLink>
+        ) : null}
+      </div>
     </div>
   );
 }

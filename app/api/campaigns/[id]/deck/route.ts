@@ -1,4 +1,5 @@
 import { many, one } from "@/lib/db/client";
+import { campaignStats } from "@/lib/campaigns/stats";
 import { json, error, withUser } from "@/lib/http";
 import { sentToday } from "@/lib/sending/window";
 
@@ -34,10 +35,12 @@ export const GET = withUser(async (user, req, ctx) => {
   );
   const used = await sentToday(user.id);
   const limit = profile?.daily_send_limit ?? 25;
+  const stats = await campaignStats(id);
 
   return json({
     cards: cards.map((c: any) => ({ ...c, attach_resume: profile?.attach_resume ?? false })),
     building: campaign.last_pulled_at === null,
+    stats,
     dailyLimitReached: used >= limit,
     sentToday: used,
     dailyLimit: limit,

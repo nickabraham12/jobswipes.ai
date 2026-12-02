@@ -5,7 +5,15 @@ import { Plus, Pause, Play, ArrowRight } from "lucide-react";
 import { api, patchJson } from "@/lib/client/api";
 import { PillButton, PillLink, Card, Spinner, MonoLabel } from "@/components/ui";
 
-type Stats = { sent: number; replied: number; interested: number; newThisWeek: number; readyCount: number };
+type Stats = {
+  sent: number;
+  replied: number;
+  interested: number;
+  newThisWeek: number;
+  readyCount: number;
+  jobsFound: number;
+  decisionMakers: number;
+};
 type Campaign = {
   id: string;
   role: string;
@@ -67,6 +75,18 @@ export default function CampaignsPage() {
                     +{c.stats.newThisWeek} this week
                   </span>
                 ) : null}
+              </div>
+
+              <div className="my-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-body">
+                <span>
+                  <span className="font-semibold text-ink">{c.stats.jobsFound}</span> jobs found
+                </span>
+                <span>
+                  <span className="font-semibold text-ink">{c.stats.decisionMakers}</span> decision makers
+                </span>
+                <span>
+                  <span className="font-semibold text-ink">{c.stats.readyCount}</span> ready to swipe
+                </span>
               </div>
 
               <div className="my-4 grid grid-cols-3 gap-2 text-center">

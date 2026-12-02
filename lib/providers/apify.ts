@@ -71,14 +71,21 @@ class RealApify implements JobSource {
     const timeRange =
       input.postedWindow === "24h" ? "r86400" : input.postedWindow === "30d" ? "r2592000" : "r604800";
 
+    const keywords = input.keywords.trim();
+    const location = input.location?.trim() || "United States";
+
     const body = {
-      keywords: [input.keywords],
-      location: input.location ?? "United States",
+      keywords: [keywords],
+      location,
       timeRange,
-      titleMustInclude: input.keywords.split(/\s+/),
+      // No titleMustInclude: requiring every keyword word to appear in the title
+      // dropped most matches (e.g. "SDR" vs "Sales Development Representative").
+      // The keyword search already scopes results; let it breathe.
       excludeRecruitingAgencies: true,
       scrapeCompanyDetails: true,
-      onlyNewJobs: true,
+      // Include every posting in the window, not just ones Apify flags as "new",
+      // so campaigns surface the full set of possible leads.
+      onlyNewJobs: false,
       maxItems: input.maxItems,
     };
 

@@ -18,12 +18,14 @@ function closing(input: WriterInput): string {
   return CLOSING_QUESTIONS[hashString(input.job.company) % CLOSING_QUESTIONS.length];
 }
 
-function firstWinWithNumber(input: WriterInput): string {
+/** A real, concrete win if the profile has one; otherwise null (never fabricate). */
+function firstRealWin(input: WriterInput): string | null {
   return (
     input.sender.wins.find((w) => /\d/.test(w)) ??
     input.sender.profile_highlights.find((w) => /\d/.test(w)) ??
     input.sender.wins[0] ??
-    "built the first outbound program from scratch"
+    input.sender.profile_highlights[0] ??
+    null
   );
 }
 
@@ -32,7 +34,14 @@ function mockWrite(input: WriterInput, angle: Angle): WriterOutput {
   const c = input.contact.first_name;
   const company = input.job.company;
   const role = input.job.title;
-  const win = firstWinWithNumber(input);
+  const win = firstRealWin(input);
+  // Only make an achievement claim when the profile actually has one.
+  const winClause = win ? ` I ${win}.` : "";
+  // When there's no real win, keep length with an honest, interest-based line
+  // that relies only on JOB facts (never a fabricated brag).
+  const interest = win
+    ? ` I'd bring that same focus to the ${role} seat.`
+    : ` I've been focused on ${role.toLowerCase()} work and would love to do it at ${company}.`;
   const q = closing(input);
   const li = input.sender.linkedin_url ?? "linkedin.com/in/me";
   const resumeLine = input.sender.resume_attached ? " Resume's attached in case it's useful." : "";
@@ -46,38 +55,38 @@ function mockWrite(input: WriterInput, angle: Angle): WriterOutput {
       const round = input.company.funding?.round.toLowerCase() ?? "round";
       const when = input.company.funding ? monthName(input.company.funding.date) : "recently";
       subject = `${company.toLowerCase()}'s ${round}`;
-      lead = `${c}, saw ${company} closed its ${round} in ${when} and is hiring a ${role}. I ${win}, mostly through outbound and paid search.`;
-      facts.push("company.funding.round", "sender.wins[0]");
+      lead = `${c}, saw ${company} closed its ${round} in ${when} and is hiring a ${role}.${winClause}${interest}`;
+      facts.push("company.funding.round", ...(win ? ["sender.wins[0]"] : []));
       break;
     }
     case "news": {
       const line = input.company.news[0]?.headline ?? input.company.scoops[0]?.line ?? "the recent news";
       subject = `${company.toLowerCase()} news`;
-      lead = `${c}, saw the note that ${company} ${trimHeadline(line)}, which usually means more pressure on the ${role} seat. I ${win} in a similar stretch.`;
-      facts.push("company.news", "sender.wins[0]");
+      lead = `${c}, saw the note that ${company} ${trimHeadline(line)}, which usually means more pressure on the ${role} seat.${winClause}${interest}`;
+      facts.push("company.news", ...(win ? ["sender.wins[0]"] : []));
       break;
     }
     case "common_ground": {
       const shared = input.shared.same_past_employer ?? input.shared.same_school ?? input.shared.same_industry ?? "the same world";
       subject = `fellow ${shared.toLowerCase()} alum`;
-      lead = `${c}, we both spent time at ${shared}, so I wanted to talk about the ${role} role at ${company} directly. I ${win}.`;
-      facts.push("shared.same_past_employer", "sender.wins[0]");
+      lead = `${c}, we both spent time at ${shared}, so I wanted to talk about the ${role} role at ${company} directly.${winClause}${interest}`;
+      facts.push("shared.same_past_employer", ...(win ? ["sender.wins[0]"] : []));
       break;
     }
     case "proof": {
       subject = `${role.toLowerCase()} at ${company.toLowerCase()}`;
-      lead = `${c}, your ${role} post at ${company} lines up almost exactly with my last role. I ${win} and would bring the same playbook here.`;
-      facts.push("job.summary", "sender.wins[0]");
+      lead = `${c}, your ${role} post at ${company} lines up with what I want to do next.${winClause}${interest}`;
+      facts.push("job.summary", ...(win ? ["sender.wins[0]"] : []));
       break;
     }
     default: {
       subject = `${role.toLowerCase()} at ${company.toLowerCase()}`;
-      lead = `${c}, I'd love to talk about the ${role} role at ${company}. I ${win} and think the same approach fits what you're building.`;
-      facts.push("sender.wins[0]");
+      lead = `${c}, I'd love to talk about the ${role} role at ${company}.${winClause}${interest}`;
+      if (win) facts.push("sender.wins[0]");
     }
   }
 
-  const body = `${lead}${resumeLine}\n${q}\n${input.sender.first_name}\n${li}`;
+  const body = `${lead}${resumeLine}\n\n${q}\n\n${input.sender.first_name}\n${li}`;
   return { angle, facts_used: facts, subject, body };
 }
 

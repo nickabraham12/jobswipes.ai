@@ -2,10 +2,13 @@ import { one, exec } from "@/lib/db/client";
 import { unipile } from "@/lib/providers/unipile";
 
 function toHtml(body: string): string {
-  return body
+  // Preserve the writer's line breaks exactly (blank line => paragraph gap),
+  // wrapped in a readable sans-serif block so Gmail/Outlook render it cleanly.
+  const inner = escapeHtml(body.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n"))
     .split("\n")
-    .map((line) => (line.trim() ? `<p>${escapeHtml(line)}</p>` : "<br/>"))
-    .join("");
+    .map((line) => (line.trim() === "" ? "<br>" : line))
+    .join("<br>\n");
+  return `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;color:#1a1a1a">${inner}</div>`;
 }
 function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

@@ -29,6 +29,23 @@ function wordCount(s: string): number {
   return s.trim().split(/\s+/).filter(Boolean).length;
 }
 
+/** Count distinct links. A full URL (http/https) counts once even when it
+ * contains "linkedin.com"; a bare "linkedin.com/..." (no scheme) counts once. */
+function countLinks(body: string): number {
+  const urls = body.match(/https?:\/\/\S+/gi) ?? [];
+  const bare = body.match(/(?<![/@.\w])linkedin\.com\/\S+/gi) ?? [];
+  return urls.length + bare.length;
+}
+
+/** True if the given text appears in any concrete sender fact. */
+function factContains(input: WriterInput, text: string): boolean {
+  const needle = text.toLowerCase().trim();
+  const haystack = [...input.sender.wins, ...input.sender.profile_highlights]
+    .join(" ")
+    .toLowerCase();
+  return haystack.includes(needle);
+}
+
 /**
  * Step 3, code checks. Returns the list of failures (empty = pass).
  * 45-80 words; lowercase subject; contains contact first name + company; no
@@ -61,9 +78,21 @@ export function checkEmail(out: WriterOutput, input: WriterInput): string[] {
     if (lower.includes(w)) fails.push(`uses banned phrase "${w}"`);
   }
 
-  // At most one link (the LinkedIn URL).
-  const links = (body.match(/https?:\/\/|linkedin\.com/gi) ?? []).length;
+  // At most one link (the LinkedIn URL). Count whole URLs so that a single
+  // "https://linkedin.com/in/me" is one link, not two (the old regex matched
+  // "https://" and "linkedin.com" separately and false-flagged every email).
+  const links = countLinks(body);
   if (links > 1) fails.push("more than one link");
+
+  // Never claim the resume is attached unless it actually is.
+  if (!input.sender.resume_attached && /\bresume\b|\bcv\b|\battached\b|\battaching\b/i.test(body))
+    fails.push("mentions a resume/attachment but none is attached");
+
+  // Never fabricate tenure. A "N years" claim must appear verbatim in a real
+  // sender win or profile highlight.
+  const yearsClaim = body.match(/\b\d+\+?\s*years?\b/i);
+  if (yearsClaim && !factContains(input, yearsClaim[0]))
+    fails.push(`claims "${yearsClaim[0].trim()}" of experience not found in your profile`);
 
   if (input.recent.subjects.map((s) => s.toLowerCase()).includes(subject.toLowerCase()))
     fails.push("subject reuses a recent subject");

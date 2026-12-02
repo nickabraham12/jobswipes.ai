@@ -36,6 +36,32 @@ function sizeMatches(employees: number | null, buckets: string[]): boolean {
   });
 }
 
+/** Map a job role to the ZoomInfo department we should search for the hirer. */
+function departmentForRole(role: string): string {
+  const r = role.toLowerCase();
+  if (/sdr|bdr|sales|account exec|\bae\b|business development|revenue|quota|gtm/.test(r)) return "Sales";
+  if (/market|growth|demand|brand|content|seo|lifecycle/.test(r)) return "Marketing";
+  if (/engineer|developer|software|data|devops|platform|infra|backend|frontend/.test(r)) return "Engineering";
+  if (/product manager|product owner|\bpm\b|product/.test(r)) return "Product Management";
+  if (/recruit|talent|people|\bhr\b|human resources/.test(r)) return "Human Resources";
+  if (/finance|account|controller|\bfp&a\b/.test(r)) return "Finance";
+  if (/design|\bux\b|\bui\b/.test(r)) return "Design";
+  if (/customer success|support|\bcsm\b/.test(r)) return "Customer Service";
+  return "Sales";
+}
+
+/** Phrases from the real job description, for the writer's JOB.summary facts. */
+function summarize(description: string | null): string[] {
+  if (!description) return [];
+  const clean = description.replace(/\s+/g, " ").trim();
+  if (!clean) return [];
+  return clean
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 3);
+}
+
 function domainOf(website: string | null): string | null {
   if (!website) return null;
   return website
@@ -50,9 +76,10 @@ async function pickContact(
   userId: string,
   job: JobPost,
   company: CompanyData,
-  _role: string,
+  role: string,
 ): Promise<{ contact: ContactData; rule: string } | null> {
   const zi = zoomInfo();
+  const dept = departmentForRole(role);
 
   // 1. Hiring team on the post.
   const poster = job.hiringTeam[0];
@@ -65,9 +92,9 @@ async function pickContact(
   }
 
   // 2. Leader of the team (org chart).
-  const org = await zi.orgChart(userId, company.zoominfoCompanyId, "Marketing");
+  const org = await zi.orgChart(userId, company.zoominfoCompanyId, dept);
   const leader = org.find((p) => /VP|C-Level|Director/i.test(p.managementLevel ?? ""));
-  if (leader) {
+    if (leader) {
     const found = await zi.searchContact(userId, company.zoominfoCompanyId, {
       name: leader.name,
       department: leader.department ?? undefined,
@@ -82,7 +109,7 @@ async function pickContact(
   // 3. Most senior over the function.
   for (const level of ["VP", "C-Level"]) {
     const found = await zi.searchContact(userId, company.zoominfoCompanyId, {
-      department: "Marketing",
+      department: dept,
       managementLevel: level,
     });
     if (found) {
@@ -118,7 +145,7 @@ export async function runCampaignPull(campaignId: string): Promise<{ ready: numb
     keywords: campaign.role,
     location: campaign.location,
     postedWindow: campaign.posted_window,
-    maxItems: 40,
+    maxItems: 120,
   });
 
   const zi = zoomInfo();
@@ -235,7 +262,7 @@ export async function runCampaignPull(campaignId: string): Promise<{ ready: numb
         company: job.companyName,
         location: job.location,
         posted_days_ago: job.postedAt ? Math.round((Date.now() - Date.parse(job.postedAt)) / 86400000) : 0,
-        summary: ["own growth across paid and outbound", "pipeline ownership", "team leadership"],
+        summary: summarize(job.description),
       },
       contact: {
         first_name: picked.contact.name.split(/\s+/)[0],
@@ -252,7 +279,11 @@ export async function runCampaignPull(campaignId: string): Promise<{ ready: numb
         news: company.news ?? [],
       },
       shared: {
-        same_past_employer: picked.contact.pastEmployers.includes("Acme") ? "Acme" : null,
+        // Only a genuine overlap between the sender's and contact's histories.
+        same_past_employer:
+          picked.contact.pastEmployers.find((e) =>
+            (profile?.wins ?? []).some((w) => w.toLowerCase().includes(e.toLowerCase())),
+          ) ?? null,
         same_school: null,
         same_industry: null,
       },

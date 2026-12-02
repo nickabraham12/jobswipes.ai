@@ -7,7 +7,7 @@ import { json, error, withUser } from "@/lib/http";
 export const POST = withUser(async (user, _req, ctx) => {
   const { id } = await ctx.params;
   const m = await one<any>(
-    `select m.*, j.title as job_title, j.company_name, j.location as job_location, j.posted_at,
+    `select m.*, j.title as job_title, j.company_name, j.location as job_location, j.posted_at, j.description as job_description,
             co.employees, co.one_year_growth, co.last_funding, co.news, co.scoops
      from matches m join jobs j on j.id = m.job_id
      left join companies co on co.id = m.company_id
@@ -36,7 +36,9 @@ export const POST = withUser(async (user, _req, ctx) => {
       company: m.company_name,
       location: m.job_location,
       posted_days_ago: m.posted_at ? Math.round((Date.now() - Date.parse(m.posted_at)) / 86400000) : 0,
-      summary: ["own growth", "pipeline ownership", "team leadership"],
+      summary: m.job_description
+        ? String(m.job_description).replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+/).filter(Boolean).slice(0, 3)
+        : [],
     },
     contact: {
       first_name: (m.contact_name ?? "there").split(/\s+/)[0],
