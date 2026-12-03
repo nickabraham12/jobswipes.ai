@@ -2,18 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
-/* leadgen.io brand kit (technical scope, Part 2). Purple on cream. */
+/* Job Swipe palette: flame red on white / light gray (see tailwind.config.ts). */
 :root {
-  --ink: #1f1630;
-  --body: #4a4058;
-  --paper: #fbf8f3;
-  --paper-2: #f5f0e8;
-  --purple: #491d77;
-  --purple-deep: #2e0f4f;
-  --orchid: #ba62b9;
-  --lavender: #efe7f8;
-  --lav-line: #dccdee;
-  --line: #e6dfec;
+  --ink: #1b1a1f;
+  --body: #5b5862;
+  --paper: #ffffff;
+  --paper-2: #f6f6f8;
+  --brand: #c9264a;
+  --brand-deep: #9e1838;
+  --accent: #ff7a45;
+  --blush: #ffe8ec;
+  --blush-line: #f4c3cd;
+  --line: #e6e6eb;
   --mint: #c2f4db;
   --mint-ink: #0f6b47;
   --butter: #f7ead5;
@@ -59,7 +59,7 @@ h3 {
 }
 
 a {
-  color: var(--purple);
+  color: var(--brand);
   text-decoration: none;
 }
 
@@ -74,7 +74,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--purple);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
@@ -83,7 +83,7 @@ input,
 textarea,
 select {
   background: #fff;
-  border: 1.5px solid var(--lav-line);
+  border: 1.5px solid var(--blush-line);
   border-radius: 999px;
   padding: 14px 18px;
   font-size: 16px;
@@ -113,13 +113,13 @@ input[type="range"] {
 input:focus,
 textarea:focus,
 select:focus {
-  border-color: var(--purple);
+  border-color: var(--brand);
   outline: none;
 }
 
 input::placeholder,
 textarea::placeholder {
-  color: #9b90ab;
+  color: #9a97a3;
 }
 
 /* Hide horizontal scrollbars on chip rows. */

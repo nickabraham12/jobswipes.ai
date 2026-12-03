@@ -134,7 +134,7 @@ export function CampaignForm({ initial, campaignId }: { initial: Partial<Campaig
               <span className="mb-2 block text-sm font-semibold text-ink">
                 Only companies that… <span className="font-normal text-body">(optional)</span>
               </span>
-              <div className="divide-y divide-line rounded-[18px] border-[1.5px] border-lav-line bg-white">
+              <div className="divide-y divide-line rounded-[18px] border-[1.5px] border-blush-line bg-white">
                 <CheckRow checked={v.require_recent_funding} onChange={(b) => setV({ ...v, require_recent_funding: b })}>
                   Raised funding in the last 12 months
                 </CheckRow>
@@ -155,7 +155,7 @@ export function CampaignForm({ initial, campaignId }: { initial: Partial<Campaig
         {/* Right column (desktop) */}
         <aside className="hidden md:block">
           <div className="mb-1.5 text-sm font-semibold text-ink">Look for new jobs</div>
-          <div className="flex min-h-[44px] items-center justify-between rounded-[14px] bg-lavender px-4 text-[14px] font-medium text-purple">
+          <div className="flex min-h-[44px] items-center justify-between rounded-[14px] bg-blush px-4 text-[14px] font-medium text-brand">
             Every 7 days
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="4" y="11" width="16" height="10" rx="2" />
@@ -167,7 +167,7 @@ export function CampaignForm({ initial, campaignId }: { initial: Partial<Campaig
             <ol className="flex flex-col gap-3">
               {["We pull live job posts for this role", "We find the person you'd report to", "We verify their email. No verified email, no card."].map((t, i) => (
                 <li key={t} className="flex items-start gap-3 text-[13px] text-ink">
-                  <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-purple font-mono text-[10px] text-white">{i + 1}</span>
+                  <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand font-mono text-[10px] text-white">{i + 1}</span>
                   <span>{t}</span>
                 </li>
               ))}

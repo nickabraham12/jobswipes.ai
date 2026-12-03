@@ -18,7 +18,7 @@ export function Brand({ light = false, className = "" }: { light?: boolean; clas
   );
 }
 
-/** Pill button (radius 999px). Primary = purple, secondary = white outline. */
+/** Pill button (radius 999px). Primary = brand, secondary = white outline. */
 export function PillButton({
   children,
   variant = "primary",
@@ -27,7 +27,7 @@ export function PillButton({
   className = "",
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "ghost" | "danger" | "mint" | "lavender" | "outline-light";
+  variant?: "primary" | "secondary" | "ghost" | "danger" | "mint" | "blush" | "outline-light";
   size?: "sm" | "md" | "lg";
   full?: boolean;
 }) {
@@ -37,12 +37,12 @@ export function PillButton({
     lg: "min-h-[52px] px-7 text-base",
   };
   const variants: Record<string, string> = {
-    primary: "bg-purple text-white hover:bg-purple-deep",
-    secondary: "bg-white text-ink border-[1.5px] border-lav-line hover:border-purple",
+    primary: "bg-brand text-white hover:bg-brand-deep",
+    secondary: "bg-white text-ink border-[1.5px] border-blush-line hover:border-brand",
     ghost: "bg-transparent text-body hover:text-ink",
     danger: "bg-white text-butter-ink border-[1.5px] border-[#E6CFA3] hover:border-butter-ink",
     mint: "bg-mint text-mint-ink hover:brightness-95",
-    lavender: "bg-lavender text-purple hover:bg-lav-line",
+    blush: "bg-blush text-brand hover:bg-blush-line",
     "outline-light": "bg-transparent text-white border-[1.5px] border-white/40 hover:border-white",
   };
   return (
@@ -66,7 +66,7 @@ export function PillLink({
 }: {
   href: string;
   children: ReactNode;
-  variant?: "primary" | "secondary" | "ghost" | "mint" | "lavender" | "outline-light";
+  variant?: "primary" | "secondary" | "ghost" | "mint" | "blush" | "outline-light";
   size?: "sm" | "md" | "lg";
   full?: boolean;
   className?: string;
@@ -77,11 +77,11 @@ export function PillLink({
     lg: "min-h-[52px] px-7 text-base",
   };
   const variants: Record<string, string> = {
-    primary: "bg-purple text-white hover:bg-purple-deep",
-    secondary: "bg-white text-ink border-[1.5px] border-lav-line hover:border-purple",
+    primary: "bg-brand text-white hover:bg-brand-deep",
+    secondary: "bg-white text-ink border-[1.5px] border-blush-line hover:border-brand",
     ghost: "bg-transparent text-body hover:text-ink",
     mint: "bg-mint text-mint-ink hover:brightness-95",
-    lavender: "bg-lavender text-purple hover:bg-lav-line",
+    blush: "bg-blush text-brand hover:bg-blush-line",
     "outline-light": "bg-transparent text-white border-[1.5px] border-white/40 hover:border-white",
   };
   return (
@@ -104,8 +104,8 @@ export function CircleButton({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary"; size?: number }) {
   const v =
     variant === "primary"
-      ? "bg-purple text-white hover:bg-purple-deep shadow-[0_8px_20px_rgba(73,29,119,0.25)]"
-      : "bg-white text-ink border-[1.5px] border-line hover:border-purple shadow-[0_6px_16px_rgba(31,22,48,0.08)]";
+      ? "bg-brand text-white hover:bg-brand-deep shadow-[0_8px_20px_rgba(201,38,74,0.28)]"
+      : "bg-white text-ink border-[1.5px] border-line hover:border-brand shadow-[0_6px_16px_rgba(27,26,31,0.08)]";
   return (
     <button
       className={`inline-flex shrink-0 items-center justify-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-40 ${v} ${className}`}
@@ -117,7 +117,7 @@ export function CircleButton({
   );
 }
 
-/** Selectable chip (role, filter). Selected = purple fill. */
+/** Selectable chip (role, filter). Selected = brand fill. */
 export function Chip({
   children,
   selected,
@@ -137,7 +137,7 @@ export function Chip({
       type="button"
       onClick={onClick}
       className={`inline-flex items-center gap-1.5 rounded-pill border-[1.5px] font-medium transition ${sz} ${
-        selected ? "border-purple bg-purple text-white" : "border-lav-line bg-white text-ink hover:border-purple"
+        selected ? "border-brand bg-brand text-white" : "border-blush-line bg-white text-ink hover:border-brand"
       } ${className}`}
     >
       {children}
@@ -148,20 +148,20 @@ export function Chip({
 /** Small coloured tag pill (Job post / Funding / Scoop / News, badges). */
 export function TagPill({
   children,
-  tone = "lavender",
+  tone = "blush",
   className = "",
 }: {
   children: ReactNode;
-  tone?: "purple" | "lavender" | "mint" | "butter" | "line" | "outline";
+  tone?: "brand" | "blush" | "mint" | "butter" | "line" | "outline";
   className?: string;
 }) {
   const tones: Record<string, string> = {
-    purple: "bg-purple text-white",
-    lavender: "bg-lavender text-purple",
+    brand: "bg-brand text-white",
+    blush: "bg-blush text-brand",
     mint: "bg-mint text-mint-ink",
     butter: "bg-butter text-butter-ink",
     line: "bg-line text-body",
-    outline: "bg-white text-ink border-[1.5px] border-lav-line",
+    outline: "bg-white text-ink border-[1.5px] border-blush-line",
   };
   return (
     <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-pill px-3 py-1 text-xs font-semibold ${tones[tone]} ${className}`}>
@@ -172,9 +172,9 @@ export function TagPill({
 
 /** Status pill with the fixed product vocabulary. */
 export function StatusPill({ status }: { status: string }) {
-  const map: Record<string, { label: string; tone: "lavender" | "mint" | "butter" | "line" }> = {
-    sent: { label: "Sent", tone: "lavender" },
-    replied: { label: "Replied", tone: "lavender" },
+  const map: Record<string, { label: string; tone: "blush" | "mint" | "butter" | "line" }> = {
+    sent: { label: "Sent", tone: "line" },
+    replied: { label: "Replied", tone: "blush" },
     interested: { label: "Interested", tone: "mint" },
     not_interested: { label: "Not interested", tone: "line" },
     out_of_office: { label: "Out of office", tone: "butter" },
@@ -248,7 +248,7 @@ export function CountTile({ value, label }: { value: ReactNode; label: string })
   );
 }
 
-/** Placeholder avatar: lavender disc with dashed lav-line ring. */
+/** Placeholder avatar: blush disc with dashed blush-line ring. */
 export function Avatar({
   size = 44,
   children,
@@ -262,8 +262,8 @@ export function Avatar({
 }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-lavender text-xs font-semibold text-purple ${
-        solid ? "" : "border-[1.5px] border-dashed border-lav-line"
+      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-blush text-xs font-semibold text-brand ${
+        solid ? "" : "border-[1.5px] border-dashed border-blush-line"
       } ${className}`}
       style={{ width: size, height: size }}
       aria-hidden
@@ -282,7 +282,7 @@ export function KeyCap({ children }: { children: ReactNode }) {
   );
 }
 
-/** Square purple checkbox (wireframe style). */
+/** Square brand checkbox (wireframe style). */
 export function Checkbox({
   checked,
   onChange,
@@ -310,7 +310,7 @@ export function Checkbox({
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] transition ${
-          checked ? "border-purple bg-purple text-white" : "border-lav-line bg-white"
+          checked ? "border-brand bg-brand text-white" : "border-blush-line bg-white"
         }`}
       >
         {checked ? (
@@ -341,7 +341,7 @@ export function CheckRow({
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] transition ${
-          checked ? "border-purple bg-purple text-white" : "border-lav-line bg-white"
+          checked ? "border-brand bg-brand text-white" : "border-blush-line bg-white"
         }`}
       >
         {checked ? (
@@ -366,7 +366,7 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="grid grid-cols-2 rounded-[16px] bg-lavender p-1">
+    <div className="grid grid-cols-2 rounded-[16px] bg-blush p-1">
       {options.map((o) => (
         <button
           key={o.id}
@@ -374,7 +374,7 @@ export function Segmented<T extends string>({
           disabled={o.disabled}
           onClick={() => onChange(o.id)}
           className={`min-h-[44px] rounded-[12px] text-[15px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
-            value === o.id ? "border-[1.5px] border-purple bg-white text-ink" : "text-purple"
+            value === o.id ? "border-[1.5px] border-brand bg-white text-ink" : "text-brand"
           }`}
         >
           {o.label}
@@ -445,7 +445,7 @@ export function RowCard({ children, className = "" }: { children: ReactNode; cla
 export function Spinner({ label }: { label?: string }) {
   return (
     <div className="flex items-center gap-3 text-body">
-      <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-lav-line border-t-purple" />
+      <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-blush-line border-t-brand" />
       {label ? <span className="text-sm">{label}</span> : null}
     </div>
   );
@@ -479,7 +479,7 @@ export function Progress({ value, max, className = "" }: { value: number; max: n
   const pct = Math.min(100, Math.round((value / Math.max(1, max)) * 100));
   return (
     <div className={`h-1.5 w-full overflow-hidden rounded-pill bg-line ${className}`}>
-      <div className="h-full rounded-pill bg-purple transition-all" style={{ width: `${pct}%` }} />
+      <div className="h-full rounded-pill bg-brand transition-all" style={{ width: `${pct}%` }} />
     </div>
   );
 }

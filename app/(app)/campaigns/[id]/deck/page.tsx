@@ -157,7 +157,7 @@ export default function DeckPage({ params }: { params: Promise<{ id: string }> }
         <div className="md:grid md:grid-cols-[minmax(0,1fr)_300px] md:items-start md:gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div>
             <SwipeCard onPass={pass} onSend={send} onEdit={() => router.push(`/matches/${card.id}/edit`)} disabledSend={limitReached || busy}>
-              <article className="rounded-[26px] border-[1.5px] border-line bg-white p-5 shadow-[0_10px_30px_rgba(31,22,48,0.06)] md:p-5">
+              <article className="rounded-[26px] border-[1.5px] border-line bg-white p-5 shadow-[0_10px_30px_rgba(27,26,31,0.06)] md:p-5">
                 {/* Top: company · city · mode */}
                 <div className="label-mono !text-[12px] !tracking-[0.1em] !text-ink">{[card.company_name, card.job_location].filter(Boolean).join(" · ")}</div>
                 <h2 className="mt-1 font-display text-[26px] font-extrabold leading-tight text-ink md:text-[22px]">{card.job_title}</h2>
@@ -173,7 +173,7 @@ export default function DeckPage({ params }: { params: Promise<{ id: string }> }
                     </span>
                   ) : null}
                 </p>
-                <Link href={`/matches/${card.id}/company`} className="mt-1 inline-flex min-h-[44px] items-center text-[15px] font-semibold text-purple md:hidden">
+                <Link href={`/matches/${card.id}/company`} className="mt-1 inline-flex min-h-[44px] items-center text-[15px] font-semibold text-brand md:hidden">
                   Company details ›
                 </Link>
 
@@ -189,7 +189,7 @@ export default function DeckPage({ params }: { params: Promise<{ id: string }> }
                     </div>
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <TagPill tone="purple" className="!py-1.5 !text-[13px]">
+                    <TagPill tone="brand" className="!py-1.5 !text-[13px]">
                       {RULE_LABEL[card.contact_rule] ?? card.contact_rule}
                     </TagPill>
                     {card.email_status === "valid" || !card.email_status ? (
@@ -209,7 +209,7 @@ export default function DeckPage({ params }: { params: Promise<{ id: string }> }
                   <Link href={`/matches/${card.id}/edit`} className="mt-4 block rounded-[18px] bg-paper-2 px-4 py-4 text-ink">
                     <div className="flex items-center justify-between">
                       <span className="label-mono !text-[12px] !text-ink">Draft message</span>
-                      <span className="text-[14px] font-semibold text-purple">Tap to edit</span>
+                      <span className="text-[14px] font-semibold text-brand">Tap to edit</span>
                     </div>
                     <div className="mt-2 text-[16px] font-semibold text-ink">{card.draft_subject}</div>
                     <p className="mt-1.5 line-clamp-5 whitespace-pre-line text-[15px] leading-relaxed text-body">{card.draft_body}</p>
@@ -229,7 +229,7 @@ export default function DeckPage({ params }: { params: Promise<{ id: string }> }
                       <div className="truncate text-[15px] font-semibold text-ink">{card.contact_name}</div>
                       <div className="truncate text-[12px] text-body">{card.contact_title}</div>
                     </div>
-                    <TagPill tone="purple">{RULE_LABEL[card.contact_rule] ?? card.contact_rule}</TagPill>
+                    <TagPill tone="brand">{RULE_LABEL[card.contact_rule] ?? card.contact_rule}</TagPill>
                   </div>
 
                   <div className="mt-4 flex items-center justify-between">
@@ -259,7 +259,7 @@ export default function DeckPage({ params }: { params: Promise<{ id: string }> }
                       type="button"
                       onClick={rewrite}
                       disabled={busy}
-                      className="inline-flex min-h-[32px] items-center gap-1.5 rounded-pill bg-lavender px-3 text-[12px] font-semibold text-purple disabled:opacity-50"
+                      className="inline-flex min-h-[32px] items-center gap-1.5 rounded-pill bg-blush px-3 text-[12px] font-semibold text-brand disabled:opacity-50"
                     >
                       {busy ? <Spinner /> : "Rewrite with AI"}
                     </button>

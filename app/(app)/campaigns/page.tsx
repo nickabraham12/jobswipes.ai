@@ -105,7 +105,7 @@ export default function CampaignsPage() {
                   <div className="flex items-start justify-between gap-3">
                     <h2 className="font-display text-[22px] font-extrabold leading-tight text-ink md:text-[19px]">{c.role}</h2>
                     {paused ? (
-                      <TagPill tone="lavender">Paused</TagPill>
+                      <TagPill tone="blush">Paused</TagPill>
                     ) : c.stats.newThisWeek > 0 ? (
                       <TagPill tone="mint">
                         +{c.stats.newThisWeek} <span className="hidden md:inline">new</span> this week
@@ -127,10 +127,10 @@ export default function CampaignsPage() {
                 <footer className="hidden items-center justify-between border-t-[1.5px] border-line px-4 py-2.5 md:flex">
                   <span className="text-[12px] text-body">{paused ? "Paused · no new roles" : `Next pull: ${nextPull(c.next_pull_at)}`}</span>
                   <div className="flex items-center gap-1">
-                    <button type="button" onClick={() => toggle(c)} className="min-h-[36px] rounded-pill px-3 text-[12px] font-semibold text-purple hover:bg-lavender">
+                    <button type="button" onClick={() => toggle(c)} className="min-h-[36px] rounded-pill px-3 text-[12px] font-semibold text-brand hover:bg-blush">
                       {paused ? "Resume" : "Pause"}
                     </button>
-                    <PillLink href={`/campaigns/${c.id}/deck`} size="sm" variant={paused ? "lavender" : "primary"}>
+                    <PillLink href={`/campaigns/${c.id}/deck`} size="sm" variant={paused ? "blush" : "primary"}>
                       Start swiping
                     </PillLink>
                   </div>

@@ -15,15 +15,15 @@ type Celebration = {
 
 const DOTS = [
   { left: "10%", top: "9%", size: 10, color: "#C2F4DB" },
-  { left: "29%", top: "5%", size: 7, color: "#F7EAD5" },
-  { left: "76%", top: "6%", size: 9, color: "#F7EAD5" },
-  { left: "86%", top: "13%", size: 12, color: "#BA62B9" },
-  { left: "18%", top: "24%", size: 8, color: "#BA62B9" },
+  { left: "29%", top: "5%", size: 7, color: "#FFE8EC" },
+  { left: "76%", top: "6%", size: 9, color: "#FFE8EC" },
+  { left: "86%", top: "13%", size: 12, color: "#FF7A45" },
+  { left: "18%", top: "24%", size: 8, color: "#FF7A45" },
   { left: "88%", top: "30%", size: 8, color: "#C2F4DB" },
 ];
 
 /**
- * M13 · "They replied!" Full-screen purple-deep celebration shown on next
+ * M13 · "They replied!" Full-screen brand-deep celebration shown on next
  * app open when a new real reply lands. Never for OOO or bounce. One at a time.
  */
 export function CelebrationWatcher() {
@@ -48,7 +48,7 @@ export function CelebrationWatcher() {
   const snippet = c.snippet ? c.snippet.replace(/\s+/g, " ").trim().slice(0, 160) : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-purple-deep px-6 pb-[max(20px,env(safe-area-inset-bottom))] pt-16 text-white">
+    <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-brand-deep px-6 pb-[max(20px,env(safe-area-inset-bottom))] pt-16 text-white">
       {DOTS.map((d, i) => (
         <span key={i} className="confetti-dot" style={{ left: d.left, top: d.top, width: d.size, height: d.size, background: d.color, animationDelay: `${i * 0.3}s` }} />
       ))}
@@ -58,8 +58,8 @@ export function CelebrationWatcher() {
         <h1 className="mt-4 font-display text-[44px] font-extrabold leading-none text-white md:text-[48px]">They replied!</h1>
 
         <div className="mt-8 flex items-center">
-          <span className="inline-flex h-[120px] w-[120px] items-center justify-center rounded-full border-[3px] border-mint bg-purple text-[16px] font-semibold text-white">You</span>
-          <span className="-ml-6 inline-flex h-[120px] w-[120px] items-center justify-center rounded-full border-[3px] border-mint bg-lavender text-[16px] font-semibold text-purple">{first}</span>
+          <span className="inline-flex h-[120px] w-[120px] items-center justify-center rounded-full border-[3px] border-mint bg-brand text-[16px] font-semibold text-white">You</span>
+          <span className="-ml-6 inline-flex h-[120px] w-[120px] items-center justify-center rounded-full border-[3px] border-mint bg-blush text-[16px] font-semibold text-brand">{first}</span>
         </div>
 
         <p className="mt-7 text-[17px] leading-relaxed text-white/85">

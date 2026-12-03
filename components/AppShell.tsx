@@ -73,13 +73,13 @@ export function AppShell({
                 key={item.href}
                 href={item.href}
                 className={`flex min-h-[44px] items-center gap-3 rounded-pill px-4 text-[15px] font-semibold transition ${
-                  active ? "bg-lavender text-purple" : "text-ink hover:bg-paper-2"
+                  active ? "bg-blush text-brand" : "text-ink hover:bg-paper-2"
                 }`}
               >
-                <span className={active ? "text-purple" : "text-body"}>{item.icon}</span>
+                <span className={active ? "text-brand" : "text-body"}>{item.icon}</span>
                 <span>{item.label}</span>
                 {item.href === "/inbox" && unread > 0 ? (
-                  <span className="ml-auto inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-pill bg-orchid px-1.5 font-mono text-[11px] font-semibold text-white">
+                  <span className="ml-auto inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-pill bg-accent px-1.5 font-mono text-[11px] font-semibold text-white">
                     {unread}
                   </span>
                 ) : null}
@@ -108,9 +108,9 @@ export function AppShell({
                   active ? "text-ink" : "text-body"
                 }`}
               >
-                <span className={active ? "text-purple" : "text-ink"}>{item.icon}</span>
+                <span className={active ? "text-brand" : "text-ink"}>{item.icon}</span>
                 <span>{item.label}</span>
-                {item.href === "/inbox" && unread > 0 ? <span className="absolute right-[30%] top-3 h-2 w-2 rounded-full bg-orchid" /> : null}
+                {item.href === "/inbox" && unread > 0 ? <span className="absolute right-[30%] top-3 h-2 w-2 rounded-full bg-accent" /> : null}
               </Link>
             );
           })}

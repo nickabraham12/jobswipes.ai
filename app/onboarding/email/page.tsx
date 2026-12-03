@@ -83,7 +83,7 @@ function EmailInner() {
       </div>
 
       <div className="mt-7 text-sm font-semibold text-ink">Your resume (optional)</div>
-      <div className="mt-2 flex items-center gap-3 rounded-[18px] border-[1.5px] border-dashed border-lav-line px-4 py-4">
+      <div className="mt-2 flex items-center gap-3 rounded-[18px] border-[1.5px] border-dashed border-blush-line px-4 py-4">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-ink">
           <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
           <path d="M14 3v5h5" />
@@ -92,7 +92,7 @@ function EmailInner() {
           <div className="truncate text-[15px] font-semibold text-ink">{resumeName ?? "Upload PDF or DOCX"}</div>
           <div className="text-[13px] text-body">Attached to your emails</div>
         </div>
-        <label className="inline-flex min-h-[44px] cursor-pointer items-center rounded-pill border-[1.5px] border-purple bg-white px-5 text-[15px] font-semibold text-ink">
+        <label className="inline-flex min-h-[44px] cursor-pointer items-center rounded-pill border-[1.5px] border-brand bg-white px-5 text-[15px] font-semibold text-ink">
           {resumeName ? "Replace" : "Upload"}
           <input type="file" accept=".pdf,.docx" className="hidden" onChange={(e) => e.target.files?.[0] && uploadResume(e.target.files[0])} />
         </label>
@@ -125,11 +125,11 @@ function ProviderRow({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`flex min-h-[84px] w-full items-center gap-4 rounded-[20px] border-[1.5px] bg-white px-4 py-3 text-left transition hover:border-purple disabled:opacity-60 ${
-        done ? "border-purple" : "border-lav-line"
+      className={`flex min-h-[84px] w-full items-center gap-4 rounded-[20px] border-[1.5px] bg-white px-4 py-3 text-left transition hover:border-brand disabled:opacity-60 ${
+        done ? "border-brand" : "border-blush-line"
       }`}
     >
-      <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] border-[1.5px] border-dashed border-lav-line bg-lavender text-purple">
+      <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] border-[1.5px] border-dashed border-blush-line bg-blush text-brand">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <rect x="3" y="5" width="18" height="14" rx="2" />
           <path d="m3 7 9 6 9-6" />

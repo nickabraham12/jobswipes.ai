@@ -78,7 +78,7 @@ export function InboxView({ selectedId }: { selectedId?: string }) {
                 type="button"
                 onClick={() => setFilter(f.id)}
                 className={`shrink-0 rounded-pill border-[1.5px] font-semibold transition ${
-                  filter === f.id ? "border-purple bg-purple text-white" : "border-lav-line bg-white text-ink"
+                  filter === f.id ? "border-brand bg-brand text-white" : "border-blush-line bg-white text-ink"
                 } min-h-[44px] px-5 text-[15px] md:min-h-[30px] md:px-3 md:text-[11px]`}
               >
                 {f.label}
@@ -105,8 +105,8 @@ export function InboxView({ selectedId }: { selectedId?: string }) {
                       <Link
                         href={`/inbox/${c.id}`}
                         className={`flex gap-3 rounded-[20px] border-[1.5px] bg-white px-4 py-4 text-ink md:rounded-none md:border-0 md:px-3 md:py-3 ${
-                          highlight ? "border-orchid" : "border-line"
-                        } ${active ? "md:bg-lavender" : "md:bg-white"}`}
+                          highlight ? "border-brand" : "border-line"
+                        } ${active ? "md:bg-blush" : "md:bg-white"}`}
                       >
                         <Avatar size={52} className="md:!h-9 md:!w-9" />
                         <div className="min-w-0 flex-1">
@@ -120,7 +120,7 @@ export function InboxView({ selectedId }: { selectedId?: string }) {
                           <p className={`mt-1 line-clamp-2 text-[15px] md:text-[11px] ${c.unread ? "font-semibold text-ink" : "text-ink"}`}>{preview(c)}</p>
                           <div className="mt-2 flex items-center gap-2 md:mt-1.5">
                             <StatusPill status={c.status} />
-                            {c.unread ? <span className="h-2 w-2 rounded-full bg-orchid" /> : null}
+                            {c.unread ? <span className="h-2 w-2 rounded-full bg-accent" /> : null}
                           </div>
                         </div>
                       </Link>
@@ -248,7 +248,7 @@ export function Thread({ id, embedded }: { id: string; embedded?: boolean }) {
             target="_blank"
             rel="noreferrer"
             aria-label="LinkedIn profile"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-lav-line bg-white text-[14px] font-bold text-purple md:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-blush-line bg-white text-[14px] font-bold text-brand md:hidden"
           >
             in
           </a>
@@ -280,7 +280,7 @@ export function Thread({ id, embedded }: { id: string; embedded?: boolean }) {
               ) : null}
               <div
                 className={`max-w-[88%] rounded-[20px] px-4 py-3.5 text-[16px] leading-relaxed md:max-w-[80%] md:text-[13px] ${
-                  out ? "bg-purple text-white" : ooo ? "bg-butter text-butter-ink" : "border-[1.5px] border-line bg-white text-ink"
+                  out ? "bg-brand text-white" : ooo ? "bg-butter text-butter-ink" : "border-[1.5px] border-line bg-white text-ink"
                 }`}
               >
                 {out && m.subject ? <div className="mb-1.5 text-[15px] font-semibold md:text-[12px]">{m.subject}</div> : null}
@@ -304,7 +304,7 @@ export function Thread({ id, embedded }: { id: string; embedded?: boolean }) {
               type="button"
               onClick={() => suggest(ch.id)}
               disabled={!!busy}
-              className="shrink-0 rounded-pill bg-lavender px-4 py-2 text-[15px] font-semibold text-purple disabled:opacity-50 md:px-3 md:py-1 md:text-[11px]"
+              className="shrink-0 rounded-pill bg-blush px-4 py-2 text-[15px] font-semibold text-brand disabled:opacity-50 md:px-3 md:py-1 md:text-[11px]"
             >
               {busy === ch.id ? "…" : ch.label}
             </button>
@@ -323,7 +323,7 @@ export function Thread({ id, embedded }: { id: string; embedded?: boolean }) {
             onClick={reply}
             disabled={busy === "send" || !draft.trim()}
             aria-label="Send reply"
-            className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-purple text-white disabled:opacity-40 md:hidden"
+            className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand text-white disabled:opacity-40 md:hidden"
           >
             <SendIcon size={20} />
           </button>

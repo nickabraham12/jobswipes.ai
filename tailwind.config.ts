@@ -1,9 +1,17 @@
 import type { Config } from "tailwindcss";
 
 /**
- * leadgen.io brand kit (from the technical scope, Part 2 "Brand tokens").
+ * Job Swipe palette: flame red on white / light gray.
  * Colors are also exposed as CSS variables in app/globals.css; this config
- * lets us use them as Tailwind utilities (e.g. bg-purple, text-ink).
+ * lets us use them as Tailwind utilities (e.g. bg-brand, text-ink).
+ *
+ *   brand       #C9264A  flame red - primary buttons, send, selected chips, links
+ *   brand-deep  #9E1838  deep red  - sign-up hero, "They replied!" screen
+ *   paper       #FFFFFF  app surface
+ *   paper-2     #F6F6F8  light gray background
+ *   blush       #FFE8EC  soft fills, Replied pill
+ *   accent      #FF7A45  orange - unread dot / badge
+ *   mint, butter unchanged for Interested / Out of office
  */
 const config: Config = {
   content: [
@@ -14,16 +22,16 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ink: "#1F1630",
-        body: "#4A4058",
-        paper: "#FBF8F3",
-        "paper-2": "#F5F0E8",
-        purple: "#491D77",
-        "purple-deep": "#2E0F4F",
-        orchid: "#BA62B9",
-        lavender: "#EFE7F8",
-        "lav-line": "#DCCDEE",
-        line: "#E6DFEC",
+        ink: "#1B1A1F",
+        body: "#5B5862",
+        paper: "#FFFFFF",
+        "paper-2": "#F6F6F8",
+        brand: "#C9264A",
+        "brand-deep": "#9E1838",
+        accent: "#FF7A45",
+        blush: "#FFE8EC",
+        "blush-line": "#F4C3CD",
+        line: "#E6E6EB",
         mint: "#C2F4DB",
         "mint-ink": "#0F6B47",
         butter: "#F7EAD5",

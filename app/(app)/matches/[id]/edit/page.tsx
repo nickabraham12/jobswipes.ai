@@ -131,7 +131,7 @@ export default function MatchEditPage({ params }: { params: Promise<{ id: string
                 type="button"
                 onClick={rewrite}
                 disabled={busy === "rewrite"}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-pill bg-lavender px-4 text-[13px] font-semibold text-purple disabled:opacity-50"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-pill bg-blush px-4 text-[13px] font-semibold text-brand disabled:opacity-50"
               >
                 {busy === "rewrite" ? <Spinner /> : "Rewrite"}
               </button>
@@ -142,7 +142,7 @@ export default function MatchEditPage({ params }: { params: Promise<{ id: string
           <div>
             <span className="mb-1.5 block text-sm font-semibold text-ink">Attachment</span>
             <div className="flex items-center gap-3 rounded-[20px] border-[1.5px] border-line bg-white px-4 py-3">
-              <span className="inline-flex h-11 w-9 shrink-0 rounded-[8px] bg-lavender" aria-hidden />
+              <span className="inline-flex h-11 w-9 shrink-0 rounded-[8px] bg-blush" aria-hidden />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[15px] font-semibold text-ink">{resumeName ?? "Resume.pdf"}</div>
                 <div className="text-[13px] text-body">{resumeName ? "Your uploaded resume" : "Upload one in Settings"}</div>

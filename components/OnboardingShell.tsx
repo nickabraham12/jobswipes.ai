@@ -16,7 +16,7 @@ type Step = "email" | "linkedin" | "roles" | "wins";
  * Onboarding frame (wireframes M2–M5 / D2).
  * Mobile: brand (step 1) or back chevron, "N / 4" mono counter, optional Skip,
  * progress bar, heading, body, primary pill pinned to the bottom.
- * Desktop ≥768px: purple-deep left panel "Get in front of the person who hires
+ * Desktop ≥768px: brand-deep left panel "Get in front of the person who hires
  * you." with the 4-step checklist, content on the right with Back pill +
  * counter, and the primary action bottom-right.
  */
@@ -42,7 +42,7 @@ export function OnboardingShell({
   return (
     <main className="min-h-screen bg-paper md:flex">
       {/* Desktop side panel */}
-      <aside className="hidden w-[240px] shrink-0 flex-col bg-purple-deep px-7 py-8 text-white md:flex">
+      <aside className="hidden w-[240px] shrink-0 flex-col bg-brand-deep px-7 py-8 text-white md:flex">
         <Brand light />
         <h2 className="mt-8 font-display text-[24px] font-extrabold leading-[1.15] text-white">Get in front of the person who hires you.</h2>
         <p className="mt-3 text-[13px] text-white/70">Four quick steps, then your first matches.</p>
@@ -56,7 +56,7 @@ export function OnboardingShell({
                     state === "done"
                       ? "bg-mint text-mint-ink"
                       : state === "current"
-                        ? "bg-white text-purple-deep"
+                        ? "bg-white text-brand-deep"
                         : "border-[1.5px] border-white/40 text-white/60"
                   }`}
                 >
@@ -83,7 +83,7 @@ export function OnboardingShell({
               <button
                 type="button"
                 onClick={() => (prev ? router.push(prev.href) : router.back())}
-                className="inline-flex min-h-[44px] items-center gap-2 text-ink md:min-h-[36px] md:rounded-pill md:border-[1.5px] md:border-lav-line md:bg-white md:px-4 md:text-[13px] md:font-semibold"
+                className="inline-flex min-h-[44px] items-center gap-2 text-ink md:min-h-[36px] md:rounded-pill md:border-[1.5px] md:border-blush-line md:bg-white md:px-4 md:text-[13px] md:font-semibold"
                 aria-label="Back"
               >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="md:hidden">
@@ -103,7 +103,7 @@ export function OnboardingShell({
               {idx + 1} / 4
             </span>
             {onSkip ? (
-              <button type="button" onClick={onSkip} className="min-h-[44px] text-[15px] font-semibold text-purple">
+              <button type="button" onClick={onSkip} className="min-h-[44px] text-[15px] font-semibold text-brand">
                 Skip
               </button>
             ) : (
@@ -132,10 +132,10 @@ export function OnboardingShell({
 export { STEPS as ONBOARDING_STEPS };
 export type { Step as OnboardingStep };
 
-/** Small lavender info note used on onboarding screens. */
+/** Small blush info note used on onboarding screens. */
 export function InfoNote({ children }: { children: ReactNode }) {
   return (
-    <div className="flex items-start gap-3 rounded-[16px] bg-lavender px-4 py-3 text-[14px] text-ink">
+    <div className="flex items-start gap-3 rounded-[16px] bg-blush px-4 py-3 text-[14px] text-ink">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 shrink-0 text-body">
         <circle cx="12" cy="12" r="9" />
         <path d="M12 8v4M12 16h.01" />

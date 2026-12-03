@@ -53,7 +53,7 @@ export default function CompanyDeepDivePage({ params }: { params: Promise<{ id: 
       </header>
 
       <div className="flex items-center gap-4">
-        <span className="inline-flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-[20px] border-[1.5px] border-dashed border-lav-line bg-lavender font-mono text-[11px] text-purple">
+        <span className="inline-flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-[20px] border-[1.5px] border-dashed border-blush-line bg-blush font-mono text-[11px] text-brand">
           logo
         </span>
         <div className="min-w-0">

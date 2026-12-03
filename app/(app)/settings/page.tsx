@@ -166,7 +166,7 @@ export default function SettingsPage() {
                   type="button"
                   onClick={() => patchProfile({ tone: t.toLowerCase() }).then(() => setSheet(null))}
                   className={`flex min-h-[52px] items-center justify-between rounded-[16px] border-[1.5px] px-4 text-[15px] font-semibold ${
-                    (p.tone ?? "direct") === t.toLowerCase() ? "border-purple bg-lavender text-purple" : "border-line bg-white text-ink"
+                    (p.tone ?? "direct") === t.toLowerCase() ? "border-brand bg-blush text-brand" : "border-line bg-white text-ink"
                   }`}
                 >
                   {t}
@@ -233,7 +233,7 @@ function LimitEditor({ value, onSave }: { value: number; onSave: (v: number) => 
         <span className="font-mono text-[28px] font-medium text-ink">{v}</span>
         <span className="text-[13px] text-body">emails / day</span>
       </div>
-      <input type="range" min={5} max={50} value={v} onChange={(e) => setV(Number(e.target.value))} className="w-full accent-purple" />
+      <input type="range" min={5} max={50} value={v} onChange={(e) => setV(Number(e.target.value))} className="w-full accent-brand" />
       <p className="mt-2 text-[13px] text-body">Between 5 and 50. 25 keeps you safely inside Gmail&apos;s limits.</p>
       <PillButton full size="lg" className="mt-5" onClick={() => onSave(v)}>
         Save
@@ -254,7 +254,7 @@ function HoursEditor({ value, onSave }: { value: { days: number[]; start: string
             key={d}
             type="button"
             onClick={() => setDays((ds) => (ds.includes(i) ? ds.filter((x) => x !== i) : [...ds, i]))}
-            className={`min-h-[40px] rounded-pill border-[1.5px] px-3.5 text-[13px] font-semibold ${days.includes(i) ? "border-purple bg-purple text-white" : "border-lav-line bg-white text-ink"}`}
+            className={`min-h-[40px] rounded-pill border-[1.5px] px-3.5 text-[13px] font-semibold ${days.includes(i) ? "border-brand bg-brand text-white" : "border-blush-line bg-white text-ink"}`}
           >
             {d}
           </button>

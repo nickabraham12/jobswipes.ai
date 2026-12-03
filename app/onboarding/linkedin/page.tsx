@@ -60,11 +60,11 @@ export default function OnboardingLinkedinPage() {
 
         <div>
           <div className="mb-1.5 text-sm font-semibold text-ink">Profile PDF</div>
-          <div className="rounded-[18px] border-[1.5px] border-dashed border-lav-line px-5 py-4">
+          <div className="rounded-[18px] border-[1.5px] border-dashed border-blush-line px-5 py-4">
             <p className="text-[15px] text-body">
               On LinkedIn: <span className="font-semibold text-ink">Me › View profile › Resources › Save to PDF</span>, then upload it here.
             </p>
-            <label className="mt-3 flex min-h-[48px] cursor-pointer items-center justify-center rounded-[14px] border-[1.5px] border-purple bg-white px-4 text-[15px] font-semibold text-ink">
+            <label className="mt-3 flex min-h-[48px] cursor-pointer items-center justify-center rounded-[14px] border-[1.5px] border-brand bg-white px-4 text-[15px] font-semibold text-ink">
               {fileName ?? "Upload profile PDF"}
               <input
                 type="file"

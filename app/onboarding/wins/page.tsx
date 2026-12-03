@@ -46,7 +46,7 @@ export default function OnboardingWinsPage() {
       <div className="flex flex-col gap-3">
         {PLACEHOLDERS.map((ph, i) => (
           <div key={i} className="flex items-start gap-3">
-            <span className="mt-3 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lavender font-mono text-[13px] font-medium text-purple">
+            <span className="mt-3 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blush font-mono text-[13px] font-medium text-brand">
               {i + 1}
             </span>
             <textarea

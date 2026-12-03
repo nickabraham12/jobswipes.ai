@@ -46,14 +46,14 @@ function cap(s: string) {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
-type Why = { tag: string; tone: "purple" | "mint" | "lavender" | "butter"; text: string; href?: string };
+type Why = { tag: string; tone: "brand" | "mint" | "blush" | "butter"; text: string; href?: string };
 
 /** WHY NOW / WHY THIS JOB list: Job post, Funding, Scoop, News. */
 export function whyNow(card: DeckCard): Why[] {
   const out: Why[] = [];
   out.push({
     tag: "Job post",
-    tone: "purple",
+    tone: "brand",
     text: `${card.job_title} · posted ${postedAgo(card.posted_at)}${card.email_status === "valid" ? " · email verified" : ""}`,
     href: card.job_url ?? undefined,
   });
@@ -64,9 +64,9 @@ export function whyNow(card: DeckCard): Why[] {
       text: `Raised ${card.last_funding.amount ? `a ${card.last_funding.amount} ` : ""}${card.last_funding.round}${card.last_funding.date ? ` · ${card.last_funding.date}` : ""}`,
     });
   }
-  for (const s of (card.scoops ?? []).slice(0, 2)) out.push({ tag: "Scoop", tone: "lavender", text: cap(s.line) });
+  for (const s of (card.scoops ?? []).slice(0, 2)) out.push({ tag: "Scoop", tone: "blush", text: cap(s.line) });
   for (const n of (card.news ?? []).slice(0, 1)) out.push({ tag: "News", tone: "butter", text: n.headline });
-  if (out.length === 1 && card.signals?.length) for (const s of card.signals.slice(0, 2)) out.push({ tag: "Signal", tone: "lavender", text: cap(s.line) });
+  if (out.length === 1 && card.signals?.length) for (const s of card.signals.slice(0, 2)) out.push({ tag: "Signal", tone: "blush", text: cap(s.line) });
   return out;
 }
 
@@ -143,11 +143,11 @@ export function OrgChart({ card, size = "sm" }: { card: DeckCard; size?: "sm" | 
       {above ? (
         <>
           <OrgRow name={above.name} title={above.title} size={size} />
-          <span className="mx-auto h-3 w-px bg-lav-line" />
+          <span className="mx-auto h-3 w-px bg-blush-line" />
         </>
       ) : null}
       <OrgRow name={card.contact_name} title={card.contact_title} highlight size={size} />
-      <span className="mx-auto h-3 w-px border-l border-dashed border-lav-line" />
+      <span className="mx-auto h-3 w-px border-l border-dashed border-blush-line" />
       <OrgRow name="You" title={`${card.job_title} (open)`} ghost size={size} />
     </div>
   );
@@ -167,7 +167,7 @@ function OrgRow({ name, title, highlight, ghost, size }: { name: string; title: 
   return (
     <div
       className={`flex items-center gap-3 rounded-[14px] border-[1.5px] ${md ? "px-4 py-3" : "px-3 py-2.5"} ${
-        highlight ? "border-purple bg-lavender" : ghost ? "border-dashed border-lav-line bg-white" : "border-line bg-white"
+        highlight ? "border-brand bg-blush" : ghost ? "border-dashed border-blush-line bg-white" : "border-line bg-white"
       }`}
     >
       <Avatar size={md ? 36 : 28} solid={!ghost} className={ghost ? "!bg-white" : ""} />
@@ -177,9 +177,9 @@ function OrgRow({ name, title, highlight, ghost, size }: { name: string; title: 
       </div>
       {highlight ? (
         md ? (
-          <TagPill tone="purple">Your contact</TagPill>
+          <TagPill tone="brand">Your contact</TagPill>
         ) : (
-          <span className="label-mono !text-[9px] !text-purple">Your contact</span>
+          <span className="label-mono !text-[9px] !text-brand">Your contact</span>
         )
       ) : null}
     </div>

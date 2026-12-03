@@ -9,7 +9,7 @@ import { PillButton, Field, Brand, Avatar, TagPill } from "@/components/ui";
 /**
  * Sign up / log in (wireframes M1 / D1).
  *
- * Mobile: purple-deep hero (brand, tilted sample card, "Swipe right on your
+ * Mobile: brand-deep hero (brand, tilted sample card, "Swipe right on your
  * next job.") stacked above the form. Desktop ≥768px: split layout, hero on
  * the left (360px), form centred on the right.
  *
@@ -147,7 +147,7 @@ export function AuthForm({
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       {/* Hero panel */}
-      <section className="relative overflow-hidden bg-purple-deep px-6 pb-10 pt-8 text-white md:flex md:w-[360px] md:shrink-0 md:flex-col md:px-8 md:py-10">
+      <section className="relative overflow-hidden bg-brand-deep px-6 pb-10 pt-8 text-white md:flex md:w-[360px] md:shrink-0 md:flex-col md:px-8 md:py-10">
         <Brand light />
         <div className="mt-6 hidden md:block">
           <h1 className="font-display text-[34px] font-extrabold leading-[1.1] text-white">
@@ -205,7 +205,7 @@ export function AuthForm({
               <PillButton type="submit" full size="lg" disabled={busy === "code"}>
                 Confirm and continue
               </PillButton>
-              <button type="button" className="min-h-[44px] text-sm font-semibold text-purple underline" onClick={resend}>
+              <button type="button" className="min-h-[44px] text-sm font-semibold text-brand underline" onClick={resend}>
                 Resend code
               </button>
             </form>
@@ -238,7 +238,7 @@ export function AuthForm({
                 {mode === "signup" ? "Create account" : "Log in"}
               </PillButton>
               <div className="flex items-center justify-between text-sm">
-                <button type="button" className="min-h-[44px] font-semibold text-purple underline" onClick={() => setStage("email")}>
+                <button type="button" className="min-h-[44px] font-semibold text-brand underline" onClick={() => setStage("email")}>
                   Use a different email
                 </button>
                 {mode === "login" ? (
@@ -337,7 +337,7 @@ function SampleCard({ className = "" }: { className?: string }) {
             <path d="M18 6 6 18M6 6l12 12" />
           </svg>
         </span>
-        <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-purple text-white">
+        <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-brand text-white">
           <SendIcon />
         </span>
       </div>
@@ -378,7 +378,7 @@ function MicrosoftIcon() {
 export function AuthFrame({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <section className="bg-purple-deep px-6 py-8 text-white md:flex md:w-[360px] md:shrink-0 md:flex-col md:px-8 md:py-10">
+      <section className="bg-brand-deep px-6 py-8 text-white md:flex md:w-[360px] md:shrink-0 md:flex-col md:px-8 md:py-10">
         <Brand light />
         <h1 className="mt-6 font-display text-[32px] font-extrabold leading-[1.1] text-white md:text-[34px]">{title}</h1>
         {subtitle ? <p className="mt-3 max-w-[260px] text-[14px] text-white/75">{subtitle}</p> : null}
