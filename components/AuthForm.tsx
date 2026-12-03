@@ -1,18 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { postJson } from "@/lib/client/api";
 import { PillButton, Field, Brand, Avatar } from "@/components/ui";
-
-const SSO_REASONS: Record<string, string> = {
-  disabled: "Google sign-in isn't enabled yet. Use email and password.",
-  not_configured: "Google sign-in isn't configured. Use email and password.",
-  access_denied: "Google sign-in was cancelled.",
-  no_code: "Google didn't complete the sign-in. Please try again.",
-  TokenExchangeFailed: "We couldn't finish signing you in with Google. Please try again.",
-};
 
 /**
  * Sign up / log in (wireframes M1 / D1).
@@ -28,24 +20,21 @@ export function AuthForm({
   mode,
   real = false,
   googleEnabled = false,
+  initialError = null,
 }: {
   mode: "login" | "signup";
   real?: boolean;
   googleEnabled?: boolean;
+  initialError?: string | null;
 }) {
   const router = useRouter();
-  const params = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [code, setCode] = useState("");
   const [stage, setStage] = useState<"email" | "password" | "confirm">("email");
   const [busy, setBusy] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(() => {
-    if (params.get("error") !== "sso") return null;
-    const reason = params.get("reason") ?? "";
-    return SSO_REASONS[reason] ?? "Google sign-in didn't go through. Please try again or use email and password.";
-  });
+  const [err, setErr] = useState<string | null>(initialError);
   const [note, setNote] = useState<string | null>(null);
 
   function done() {
