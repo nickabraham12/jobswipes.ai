@@ -82,7 +82,7 @@ export default function CampaignsPage() {
       <SendsToday sent={sends.sentToday} limit={sends.dailyLimit} hint="Daily cap keeps your inbox out of spam. Resets at midnight." className="mb-4 md:hidden" />
 
       {/* Desktop: summary tiles */}
-      <div className="mb-5 hidden grid-cols-4 gap-3 md:grid">
+      <div className="mb-5 hidden grid-cols-2 gap-3 md:grid lg:grid-cols-4">
         <StatTile label="New roles this week" value={totals.newThisWeek} />
         <StatTile label="Sent" value={totals.sent} />
         <StatTile label="Replied" value={totals.replied} />
@@ -96,7 +96,7 @@ export default function CampaignsPage() {
           <PillLink href="/campaigns/new">+ New campaign</PillLink>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
           {campaigns.map((c) => {
             const paused = c.status === "paused";
             return (

@@ -92,7 +92,7 @@ export function AppShell({
 
       {/* Content column */}
       <main className="md:pl-60">
-        <div className={`mx-auto w-full max-w-content px-5 pt-6 md:px-10 md:pb-12 md:pt-10 ${immersive ? "pb-6" : "pb-28"}`}>{children}</div>
+        <div className={`mx-auto w-full max-w-content px-5 pt-6 sm:px-6 md:px-7 md:pb-12 md:pt-8 lg:px-10 lg:pt-10 ${immersive ? "pb-6" : "pb-28"}`}>{children}</div>
       </main>
 
       {/* Mobile bottom tab bar */}

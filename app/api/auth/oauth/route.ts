@@ -12,10 +12,10 @@ export async function GET(req: Request) {
   const provider = new URL(req.url).searchParams.get("provider") ?? "Google";
 
   if (provider === "Google" && !googleSsoEnabled()) {
-    return NextResponse.redirect(`${base}/login?error=sso`);
+    return NextResponse.redirect(`${base}/login?error=sso&reason=disabled`);
   }
 
   const authUrl = hostedUiAuthorizeUrl(provider, `${base}/api/auth/callback`);
-  if (!authUrl) return NextResponse.redirect(`${base}/login?error=sso`);
+  if (!authUrl) return NextResponse.redirect(`${base}/login?error=sso&reason=not_configured`);
   return NextResponse.redirect(authUrl);
 }

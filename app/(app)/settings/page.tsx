@@ -140,7 +140,7 @@ export default function SettingsPage() {
   return (
     <div>
       <h1 className="mb-4 font-display text-[30px] font-extrabold text-ink md:text-[28px]">Settings</h1>
-      <div className="flex flex-col gap-6 md:grid md:grid-cols-2 md:items-start md:gap-x-5 md:gap-y-6">
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-5 lg:gap-y-6">
         <div className="flex flex-col gap-6">
           {inbox}
           {profile}

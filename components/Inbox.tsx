@@ -66,12 +66,12 @@ export function InboxView({ selectedId }: { selectedId?: string }) {
 
   return (
     <div>
-      <h1 className={`mb-4 font-display text-[30px] font-extrabold text-ink md:text-[28px] ${selectedId ? "hidden md:block" : ""}`}>Inbox</h1>
+      <h1 className={`mb-4 font-display text-[30px] font-extrabold text-ink lg:text-[28px] ${selectedId ? "hidden lg:block" : ""}`}>Inbox</h1>
 
-      <div className="md:grid md:h-[calc(100vh-170px)] md:min-h-[520px] md:grid-cols-[300px_minmax(0,1fr)] md:overflow-hidden md:rounded-card md:border-[1.5px] md:border-line md:bg-white">
+      <div className="lg:grid lg:h-[calc(100vh-170px)] lg:min-h-[520px] lg:grid-cols-[300px_minmax(0,1fr)] lg:overflow-hidden lg:rounded-card lg:border-[1.5px] lg:border-line lg:bg-white">
         {/* List pane */}
-        <div className={`${selectedId ? "hidden md:flex" : "flex"} flex-col md:min-h-0 md:border-r-[1.5px] md:border-line`}>
-          <div className="no-scrollbar mb-4 flex gap-2 overflow-x-auto md:mb-0 md:border-b-[1.5px] md:border-line md:px-3 md:py-3">
+        <div className={`${selectedId ? "hidden lg:flex" : "flex"} flex-col lg:min-h-0 lg:border-r-[1.5px] lg:border-line`}>
+          <div className="no-scrollbar mb-4 flex gap-2 overflow-x-auto lg:mb-0 lg:border-b-[1.5px] lg:border-line lg:px-3 lg:py-3">
             {FILTERS.map((f) => (
               <button
                 key={f.id}
@@ -79,24 +79,24 @@ export function InboxView({ selectedId }: { selectedId?: string }) {
                 onClick={() => setFilter(f.id)}
                 className={`shrink-0 rounded-pill border-[1.5px] font-semibold transition ${
                   filter === f.id ? "border-brand bg-brand text-white" : "border-blush-line bg-white text-ink"
-                } min-h-[44px] px-5 text-[15px] md:min-h-[30px] md:px-3 md:text-[11px]`}
+                } min-h-[44px] px-5 text-[15px] lg:min-h-[30px] lg:px-3 lg:text-[11px]`}
               >
                 {f.label}
               </button>
             ))}
           </div>
 
-          <div className="md:min-h-0 md:flex-1 md:overflow-y-auto">
+          <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             {!list ? (
               <div className="p-4">
                 <Spinner label="Loading inbox" />
               </div>
             ) : list.length === 0 ? (
-              <div className="rounded-card border-[1.5px] border-line bg-white p-6 text-center text-[15px] text-body md:border-0">
+              <div className="rounded-card border-[1.5px] border-line bg-white p-6 text-center text-[15px] text-body lg:border-0">
                 Nothing here yet. Swiped-right emails show up here.
               </div>
             ) : (
-              <ul className="flex flex-col gap-3 md:gap-0 md:divide-y md:divide-line">
+              <ul className="flex flex-col gap-3 lg:gap-0 lg:divide-y lg:divide-line">
                 {list.map((c) => {
                   const active = c.id === activeId;
                   const highlight = c.unread || c.status === "interested" || c.status === "replied";
@@ -104,21 +104,21 @@ export function InboxView({ selectedId }: { selectedId?: string }) {
                     <li key={c.id}>
                       <Link
                         href={`/inbox/${c.id}`}
-                        className={`flex gap-3 rounded-[20px] border-[1.5px] bg-white px-4 py-4 text-ink md:rounded-none md:border-0 md:px-3 md:py-3 ${
+                        className={`flex gap-3 rounded-[20px] border-[1.5px] bg-white px-4 py-4 text-ink lg:rounded-none lg:border-0 lg:px-3 lg:py-3 ${
                           highlight ? "border-brand" : "border-line"
-                        } ${active ? "md:bg-blush" : "md:bg-white"}`}
+                        } ${active ? "lg:bg-blush" : "lg:bg-white"}`}
                       >
-                        <Avatar size={52} className="md:!h-9 md:!w-9" />
+                        <Avatar size={52} className="lg:!h-9 lg:!w-9" />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline justify-between gap-2">
-                            <span className={`truncate text-[18px] md:text-[13px] ${c.unread ? "font-semibold" : "font-medium"}`}>{c.contact_name}</span>
-                            <span className="shrink-0 font-mono text-[13px] text-body md:text-[10px]">{when(c.last_message_at)}</span>
+                            <span className={`truncate text-[18px] lg:text-[13px] ${c.unread ? "font-semibold" : "font-medium"}`}>{c.contact_name}</span>
+                            <span className="shrink-0 font-mono text-[13px] text-body lg:text-[10px]">{when(c.last_message_at)}</span>
                           </div>
-                          <div className="truncate text-[15px] text-body md:text-[11px]">
+                          <div className="truncate text-[15px] text-body lg:text-[11px]">
                             {c.contact_title} · {c.company_name}
                           </div>
-                          <p className={`mt-1 line-clamp-2 text-[15px] md:text-[11px] ${c.unread ? "font-semibold text-ink" : "text-ink"}`}>{preview(c)}</p>
-                          <div className="mt-2 flex items-center gap-2 md:mt-1.5">
+                          <p className={`mt-1 line-clamp-2 text-[15px] lg:text-[11px] ${c.unread ? "font-semibold text-ink" : "text-ink"}`}>{preview(c)}</p>
+                          <div className="mt-2 flex items-center gap-2 lg:mt-1.5">
                             <StatusPill status={c.status} />
                             {c.unread ? <span className="h-2 w-2 rounded-full bg-accent" /> : null}
                           </div>
@@ -133,8 +133,8 @@ export function InboxView({ selectedId }: { selectedId?: string }) {
         </div>
 
         {/* Thread pane */}
-        <div className={`${selectedId ? "block" : "hidden md:block"} md:min-h-0`}>
-          {activeId ? <Thread key={activeId} id={activeId} embedded={!selectedId} /> : <div className="hidden h-full items-center justify-center text-[13px] text-body md:flex">Pick a conversation</div>}
+        <div className={`${selectedId ? "block" : "hidden lg:block"} lg:min-h-0`}>
+          {activeId ? <Thread key={activeId} id={activeId} embedded={!selectedId} /> : <div className="hidden h-full items-center justify-center text-[13px] text-body lg:flex">Pick a conversation</div>}
         </div>
       </div>
     </div>
@@ -227,18 +227,18 @@ export function Thread({ id, embedded }: { id: string; embedded?: boolean }) {
   const mobileFull = !embedded;
 
   return (
-    <div className={`flex flex-col ${mobileFull ? "-mx-5 -mt-6 h-[100dvh] md:mx-0 md:mt-0 md:h-full" : "h-full"} bg-paper-2 md:bg-white`}>
+    <div className={`flex flex-col ${mobileFull ? "-mx-5 -mt-6 h-[100dvh] sm:-mx-6 md:-mx-7 md:-mt-8 lg:mx-0 lg:mt-0 lg:h-full" : "h-full"} bg-paper-2 lg:bg-white`}>
       {/* Header */}
-      <header className="flex items-center gap-3 bg-paper px-4 pt-4 md:border-b-[1.5px] md:border-line md:bg-white md:px-4 md:py-3">
-        <button type="button" onClick={() => router.push("/inbox")} aria-label="Back to inbox" className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-ink md:hidden">
+      <header className="flex items-center gap-3 bg-paper px-4 pt-4 lg:border-b-[1.5px] lg:border-line lg:bg-white lg:px-4 lg:py-3">
+        <button type="button" onClick={() => router.push("/inbox")} aria-label="Back to inbox" className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-ink lg:hidden">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <path d="m15 18-6-6 6-6" />
           </svg>
         </button>
-        <Avatar size={48} className="md:!h-9 md:!w-9" />
+        <Avatar size={48} className="lg:!h-9 lg:!w-9" />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[18px] font-semibold text-ink md:text-[14px]">{convo.contact_name}</div>
-          <div className="truncate text-[14px] text-body md:text-[11px]">
+          <div className="truncate text-[18px] font-semibold text-ink lg:text-[14px]">{convo.contact_name}</div>
+          <div className="truncate text-[14px] text-body lg:text-[11px]">
             {convo.contact_title} · {convo.company_name}
           </div>
         </div>
@@ -248,22 +248,22 @@ export function Thread({ id, embedded }: { id: string; embedded?: boolean }) {
             target="_blank"
             rel="noreferrer"
             aria-label="LinkedIn profile"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-blush-line bg-white text-[14px] font-bold text-brand md:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-blush-line bg-white text-[14px] font-bold text-brand lg:hidden"
           >
             in
           </a>
         ) : null}
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           <MarkButtons status={convo.status} mark={mark} compact />
         </div>
       </header>
-      <div className="flex items-center gap-3 bg-paper px-5 pb-3 pt-2 md:hidden">
+      <div className="flex items-center gap-3 bg-paper px-5 pb-3 pt-2 lg:hidden">
         <span className="label-mono !text-ink">Mark as</span>
         <MarkButtons status={convo.status} mark={mark} />
       </div>
 
       {/* Messages */}
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-5">
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-4 py-4 lg:px-5">
         {messages.map((m, idx) => {
           const out = m.direction === "out";
           const ooo = m.classification === "out_of_office";
@@ -279,23 +279,23 @@ export function Thread({ id, embedded }: { id: string; embedded?: boolean }) {
                 </div>
               ) : null}
               <div
-                className={`max-w-[88%] rounded-[20px] px-4 py-3.5 text-[16px] leading-relaxed md:max-w-[80%] md:text-[13px] ${
+                className={`max-w-[88%] rounded-[20px] px-4 py-3.5 text-[16px] leading-relaxed lg:max-w-[80%] lg:text-[13px] ${
                   out ? "bg-brand text-white" : ooo ? "bg-butter text-butter-ink" : "border-[1.5px] border-line bg-white text-ink"
                 }`}
               >
-                {out && m.subject ? <div className="mb-1.5 text-[15px] font-semibold md:text-[12px]">{m.subject}</div> : null}
+                {out && m.subject ? <div className="mb-1.5 text-[15px] font-semibold lg:text-[12px]">{m.subject}</div> : null}
                 <p className="whitespace-pre-line">{m.body}</p>
-                {out && convo.attach_resume ? <span className="mt-2 inline-block rounded-[8px] bg-white/15 px-2.5 py-1 text-[12px] md:text-[10px]">Resume.pdf</span> : null}
+                {out && convo.attach_resume ? <span className="mt-2 inline-block rounded-[8px] bg-white/15 px-2.5 py-1 text-[12px] lg:text-[10px]">Resume.pdf</span> : null}
               </div>
-              {out ? <div className="mt-1 text-[13px] text-body md:text-[10px]">Sent {timeLabel(ts)} from your inbox</div> : null}
-              {ooo ? <div className="mt-1 text-[13px] text-body md:text-[10px]">Auto-reply · not counted as a reply</div> : null}
+              {out ? <div className="mt-1 text-[13px] text-body lg:text-[10px]">Sent {timeLabel(ts)} from your inbox</div> : null}
+              {ooo ? <div className="mt-1 text-[13px] text-body lg:text-[10px]">Auto-reply · not counted as a reply</div> : null}
             </div>
           );
         })}
       </div>
 
       {/* Composer */}
-      <div className="border-t-[1.5px] border-line bg-paper px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 md:bg-white md:px-5 md:py-4">
+      <div className="border-t-[1.5px] border-line bg-paper px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 lg:bg-white lg:px-5 lg:py-4">
         <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-3">
           <span className="label-mono shrink-0">AI replies</span>
           {CHIPS.map((ch) => (
@@ -304,7 +304,7 @@ export function Thread({ id, embedded }: { id: string; embedded?: boolean }) {
               type="button"
               onClick={() => suggest(ch.id)}
               disabled={!!busy}
-              className="shrink-0 rounded-pill bg-blush px-4 py-2 text-[15px] font-semibold text-brand disabled:opacity-50 md:px-3 md:py-1 md:text-[11px]"
+              className="shrink-0 rounded-pill bg-blush px-4 py-2 text-[15px] font-semibold text-brand disabled:opacity-50 lg:px-3 lg:py-1 lg:text-[11px]"
             >
               {busy === ch.id ? "…" : ch.label}
             </button>
@@ -316,18 +316,18 @@ export function Thread({ id, embedded }: { id: string; embedded?: boolean }) {
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={`Reply to ${first}…`}
-            className="!min-h-[88px] flex-1 !rounded-[20px] md:!min-h-[64px] md:!rounded-[14px] md:text-[13px]"
+            className="!min-h-[88px] flex-1 !rounded-[20px] lg:!min-h-[64px] lg:!rounded-[14px] lg:text-[13px]"
           />
           <button
             type="button"
             onClick={reply}
             disabled={busy === "send" || !draft.trim()}
             aria-label="Send reply"
-            className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand text-white disabled:opacity-40 md:hidden"
+            className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand text-white disabled:opacity-40 lg:hidden"
           >
             <SendIcon size={20} />
           </button>
-          <PillButton size="sm" onClick={reply} disabled={busy === "send" || !draft.trim()} className="hidden md:inline-flex">
+          <PillButton size="sm" onClick={reply} disabled={busy === "send" || !draft.trim()} className="hidden lg:inline-flex">
             Send
           </PillButton>
         </div>

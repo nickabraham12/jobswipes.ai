@@ -154,7 +154,7 @@ export default function MatchEditPage({ params }: { params: Promise<{ id: string
       )}
 
       {/* Pinned actions */}
-      <div className="sticky bottom-0 -mx-5 mt-6 flex gap-3 bg-paper-2 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 md:static md:mx-0 md:bg-transparent md:px-0 md:pb-0">
+      <div className="sticky bottom-0 -mx-5 mt-6 sm:-mx-6 flex gap-3 bg-paper-2 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 sm:px-6 md:static md:mx-0 md:bg-transparent md:px-0 md:pb-0">
         <PillButton variant="secondary" size="lg" className="min-w-[132px]" onClick={pass}>
           Pass
         </PillButton>

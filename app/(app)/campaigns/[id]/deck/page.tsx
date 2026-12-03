@@ -154,8 +154,8 @@ export default function DeckPage({ params }: { params: Promise<{ id: string }> }
       {!card ? (
         <EmptyDeck caughtUp={cards.length > 0} building={building} stats={stats} />
       ) : (
-        <div className="md:grid md:grid-cols-[minmax(0,1fr)_300px] md:items-start md:gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div>
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="md:mx-auto md:max-w-[680px] lg:mx-0 lg:max-w-none">
             <SwipeCard onPass={pass} onSend={send} onEdit={() => router.push(`/matches/${card.id}/edit`)} disabledSend={limitReached || busy}>
               <article className="rounded-[26px] border-[1.5px] border-line bg-white p-5 shadow-[0_10px_30px_rgba(27,26,31,0.06)] md:p-5">
                 {/* Top: company · city · mode */}
@@ -302,7 +302,7 @@ export default function DeckPage({ params }: { params: Promise<{ id: string }> }
           </div>
 
           {/* Desktop company panel */}
-          <aside className="hidden md:flex md:flex-col md:gap-4">
+          <aside className="mt-6 hidden md:mx-auto md:grid md:max-w-[680px] md:grid-cols-2 md:gap-4 lg:mx-0 lg:mt-0 lg:flex lg:max-w-none lg:flex-col">
             <CompanyPanel card={card} />
             <OrgPanel card={card} />
           </aside>

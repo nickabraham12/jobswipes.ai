@@ -76,7 +76,7 @@ export function OnboardingShell({
       </aside>
 
       {/* Content */}
-      <div className="mx-auto flex min-h-screen w-full max-w-[390px] flex-col px-6 pb-6 pt-7 md:max-w-none md:px-16 md:pb-10 md:pt-8">
+      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[480px] flex-col px-5 pb-6 pt-7 sm:px-8 md:max-w-none md:px-10 md:pb-10 md:pt-8 lg:px-16">
         <div className="md:mx-auto md:w-full md:max-w-[640px]">
           <header className="flex min-h-[44px] items-center justify-between">
             {prev ? (

@@ -15,13 +15,16 @@ export async function GET(req: Request) {
   const config = cognitoConfig();
 
   if (url.searchParams.get("error") || !code || !config) {
-    return NextResponse.redirect(`${base}/login?error=sso`);
+    const reason = url.searchParams.get("error") ?? (!code ? "no_code" : "not_configured");
+    console.error("[auth/callback] rejected:", reason, url.searchParams.get("error_description") ?? "");
+    return NextResponse.redirect(`${base}/login?error=sso&reason=${encodeURIComponent(reason)}`);
   }
 
   try {
     const idToken = await cognitoExchangeCode(code, `${base}/api/auth/callback`);
     const claims = await verifyIdToken(config, idToken);
-    await ensureUser(claims.email ?? "", claims.name, claims.sub);
+    if (!claims.email) throw new Error("Google did not return an email address.");
+    await ensureUser(claims.email, claims.name, claims.sub);
     const res = NextResponse.redirect(`${base}/campaigns`);
     res.cookies.set(SESSION_COOKIE, idToken, {
       httpOnly: true,
@@ -30,7 +33,9 @@ export async function GET(req: Request) {
       maxAge: 60 * 60,
     });
     return res;
-  } catch {
-    return NextResponse.redirect(`${base}/login?error=sso`);
+  } catch (err) {
+    const code = (err as { code?: string })?.code ?? "exchange_failed";
+    console.error("[auth/callback] failed:", code, (err as Error)?.message);
+    return NextResponse.redirect(`${base}/login?error=sso&reason=${encodeURIComponent(code)}`);
   }
 }

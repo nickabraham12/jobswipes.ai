@@ -89,7 +89,7 @@ export function CampaignForm({ initial, campaignId }: { initial: Partial<Campaig
         <h1 className="hidden font-display text-[26px] font-extrabold text-ink md:block">{campaignId ? "Edit campaign" : "New campaign"}</h1>
       </header>
 
-      <div className="md:grid md:grid-cols-[minmax(0,640px)_minmax(220px,300px)] md:items-start md:gap-5">
+      <div className="md:mx-auto md:max-w-[640px] lg:mx-0 lg:grid lg:max-w-none lg:grid-cols-[minmax(0,640px)_minmax(220px,300px)] lg:items-start lg:gap-5">
         {/* Form */}
         <div className="md:rounded-card md:border-[1.5px] md:border-line md:bg-white md:p-6">
           <h2 className="font-display text-[30px] font-extrabold leading-[1.1] text-ink md:hidden">What job are you going after?</h2>
@@ -153,7 +153,7 @@ export function CampaignForm({ initial, campaignId }: { initial: Partial<Campaig
         </div>
 
         {/* Right column (desktop) */}
-        <aside className="hidden md:block">
+        <aside className="hidden lg:block">
           <div className="mb-1.5 text-sm font-semibold text-ink">Look for new jobs</div>
           <div className="flex min-h-[44px] items-center justify-between rounded-[14px] bg-blush px-4 text-[14px] font-medium text-brand">
             Every 7 days
@@ -177,7 +177,7 @@ export function CampaignForm({ initial, campaignId }: { initial: Partial<Campaig
       </div>
 
       {/* Mobile pinned CTA */}
-      <div className="sticky bottom-0 -mx-5 mt-6 bg-paper-2 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 md:hidden">
+      <div className="sticky bottom-0 -mx-5 mt-6 sm:-mx-6 bg-paper-2 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 sm:px-6 md:hidden">
         <PillButton full size="lg" onClick={submit} disabled={busy || !v.role}>
           {cta}
         </PillButton>
