@@ -314,7 +314,7 @@ function SampleCard({ className = "" }: { className?: string }) {
       <div className="label-mono">Northwind Labs · Raised Series B</div>
       <div className="mt-2 font-display text-[22px] font-extrabold leading-tight">Head of Growth</div>
       <div className="mt-3 flex items-center gap-3">
-        <Avatar size={40} solid />
+        <Avatar size={40} name="Dana Ruiz" />
         <div className="min-w-0">
           <div className="text-[15px] font-semibold">Dana Ruiz</div>
           <div className="text-[13px] text-body">VP Marketing · your future boss</div>

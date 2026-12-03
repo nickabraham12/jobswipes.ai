@@ -9,6 +9,14 @@ import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react
  * targets 44px. Headings Bricolage 800, body Instrument Sans, mono Geist.
  * ------------------------------------------------------------------------- */
 
+/**
+ * Explicitly scoped transition (never `transition-all`): only the properties
+ * we actually animate, so hover/press never animate layout. Press feedback is
+ * `active:scale`, disabled via the browser so it never fires on disabled.
+ */
+const MOTION = "transition-[transform,background-color,border-color,color,box-shadow,filter] duration-150 ease-out";
+const PRESS = "active:scale-[0.97]";
+
 /** Product name, drawn as the "[APP NAME]" mark in the wireframes. */
 export function Brand({ light = false, className = "" }: { light?: boolean; className?: string }) {
   return (
@@ -32,22 +40,22 @@ export function PillButton({
   full?: boolean;
 }) {
   const sizes: Record<string, string> = {
-    sm: "min-h-[36px] px-4 text-[13px]",
-    md: "min-h-[44px] px-6 text-[15px]",
+    sm: "min-h-[36px] px-4 text-caption",
+    md: "min-h-[44px] px-6 text-ui",
     lg: "min-h-[52px] px-7 text-base",
   };
   const variants: Record<string, string> = {
     primary: "bg-brand text-white hover:bg-brand-deep",
     secondary: "bg-white text-ink border-[1.5px] border-blush-line hover:border-brand",
     ghost: "bg-transparent text-body hover:text-ink",
-    danger: "bg-white text-butter-ink border-[1.5px] border-[#E6CFA3] hover:border-butter-ink",
+    danger: "bg-white text-butter-ink border-[1.5px] border-butter-line hover:border-butter-ink",
     mint: "bg-mint text-mint-ink hover:brightness-95",
     blush: "bg-blush text-brand hover:bg-blush-line",
     "outline-light": "bg-transparent text-white border-[1.5px] border-white/40 hover:border-white",
   };
   return (
     <button
-      className={`inline-flex items-center justify-center gap-2 rounded-pill font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${sizes[size]} ${variants[variant]} ${full ? "w-full" : ""} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-pill font-semibold ${MOTION} ${PRESS} disabled:cursor-not-allowed disabled:opacity-40 ${sizes[size]} ${variants[variant]} ${full ? "w-full" : ""} ${className}`}
       {...props}
     >
       {children}
@@ -72,8 +80,8 @@ export function PillLink({
   className?: string;
 }) {
   const sizes: Record<string, string> = {
-    sm: "min-h-[36px] px-4 text-[13px]",
-    md: "min-h-[44px] px-6 text-[15px]",
+    sm: "min-h-[36px] px-4 text-caption",
+    md: "min-h-[44px] px-6 text-ui",
     lg: "min-h-[52px] px-7 text-base",
   };
   const variants: Record<string, string> = {
@@ -87,7 +95,7 @@ export function PillLink({
   return (
     <Link
       href={href}
-      className={`inline-flex items-center justify-center gap-2 rounded-pill font-semibold transition ${sizes[size]} ${variants[variant]} ${full ? "w-full" : ""} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-pill font-semibold ${MOTION} ${PRESS} ${sizes[size]} ${variants[variant]} ${full ? "w-full" : ""} ${className}`}
     >
       {children}
     </Link>
@@ -108,7 +116,7 @@ export function CircleButton({
       : "bg-white text-ink border-[1.5px] border-line hover:border-brand shadow-[0_6px_16px_rgba(27,26,31,0.08)]";
   return (
     <button
-      className={`inline-flex shrink-0 items-center justify-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-40 ${v} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full ${MOTION} ${PRESS} disabled:cursor-not-allowed disabled:opacity-40 ${v} ${className}`}
       style={{ width: size, height: size }}
       {...props}
     >
@@ -131,12 +139,12 @@ export function Chip({
   size?: "sm" | "md";
   className?: string;
 }) {
-  const sz = size === "sm" ? "min-h-[36px] px-3.5 text-[13px]" : "min-h-[44px] px-4 text-[15px]";
+  const sz = size === "sm" ? "min-h-[36px] px-3.5 text-caption" : "min-h-[44px] px-4 text-ui";
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 rounded-pill border-[1.5px] font-medium transition ${sz} ${
+      className={`inline-flex items-center gap-1.5 rounded-pill border-[1.5px] font-medium ${MOTION} ${PRESS} ${sz} ${
         selected ? "border-brand bg-brand text-white" : "border-blush-line bg-white text-ink hover:border-brand"
       } ${className}`}
     >
@@ -233,7 +241,7 @@ export function StatTile({
   return (
     <div className={`rounded-[18px] px-4 py-3 ${tone === "white" ? "border-[1.5px] border-line bg-white" : "bg-paper-2"}`}>
       <div className="label-mono mb-1">{label}</div>
-      <div className={`${mono ? "font-mono text-[15px] font-medium" : "font-display text-2xl font-extrabold"} text-ink ${valueClassName}`}>{value}</div>
+      <div className={`${mono ? "font-mono text-ui font-medium" : "font-display text-2xl font-extrabold"} text-ink ${valueClassName}`}>{value}</div>
     </div>
   );
 }
@@ -248,27 +256,45 @@ export function CountTile({ value, label }: { value: ReactNode; label: string })
   );
 }
 
-/** Placeholder avatar: blush disc with dashed blush-line ring. */
+/** Derive up to two uppercase initials from a person/company name. */
+export function initialsOf(name?: string | null): string {
+  if (!name) return "";
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+/**
+ * Avatar disc. With a `name` it shows initials (solid blush fill, labelled for
+ * screen readers); without one it stays a dashed placeholder ring.
+ */
 export function Avatar({
   size = 44,
+  name,
   children,
   solid = false,
   className = "",
 }: {
   size?: number;
+  name?: string | null;
   children?: ReactNode;
   solid?: boolean;
   className?: string;
 }) {
+  const initials = children == null ? initialsOf(name) : null;
+  const filled = solid || !!initials;
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-blush text-xs font-semibold text-brand ${
-        solid ? "" : "border-[1.5px] border-dashed border-blush-line"
+      className={`inline-flex shrink-0 select-none items-center justify-center rounded-full bg-blush font-semibold leading-none text-brand ${
+        filled ? "" : "border-[1.5px] border-dashed border-blush-line"
       } ${className}`}
-      style={{ width: size, height: size }}
-      aria-hidden
+      style={{ width: size, height: size, fontSize: Math.max(11, Math.round(size * 0.36)) }}
+      aria-label={name ?? undefined}
+      aria-hidden={name ? undefined : true}
+      role={name ? "img" : undefined}
     >
-      {children}
+      {children ?? initials}
     </span>
   );
 }
@@ -300,7 +326,7 @@ export function Checkbox({
     <label className={`flex min-h-[44px] cursor-pointer items-center justify-between gap-4 ${className}`}>
       {label ? (
         <span className="min-w-0">
-          <span className="block text-[15px] text-ink">{label}</span>
+          <span className="block text-ui text-ink">{label}</span>
           {hint ? <span className="block text-xs text-body">{hint}</span> : null}
         </span>
       ) : null}
@@ -309,7 +335,7 @@ export function Checkbox({
         role="checkbox"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] transition ${
+        className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] ${MOTION} ${PRESS} ${
           checked ? "border-brand bg-brand text-white" : "border-blush-line bg-white"
         }`}
       >
@@ -340,7 +366,7 @@ export function CheckRow({
         role="checkbox"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] transition ${
+        className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] border-[1.5px] ${MOTION} ${PRESS} ${
           checked ? "border-brand bg-brand text-white" : "border-blush-line bg-white"
         }`}
       >
@@ -350,7 +376,7 @@ export function CheckRow({
           </svg>
         ) : null}
       </button>
-      <span className="text-[15px] text-ink">{children}</span>
+      <span className="text-ui text-ink">{children}</span>
     </label>
   );
 }
@@ -373,7 +399,7 @@ export function Segmented<T extends string>({
           type="button"
           disabled={o.disabled}
           onClick={() => onChange(o.id)}
-          className={`min-h-[44px] rounded-[12px] text-[15px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+          className={`min-h-[44px] rounded-[12px] text-ui font-semibold ${MOTION} disabled:cursor-not-allowed disabled:opacity-60 ${
             value === o.id ? "border-[1.5px] border-brand bg-white text-ink" : "text-brand"
           }`}
         >
@@ -405,10 +431,10 @@ export function ListRow({
   const inner = (
     <>
       <span className={`min-w-0 ${value !== undefined ? "shrink-0" : "flex-1"}`}>
-        <span className={`block whitespace-nowrap text-[15px] ${tone === "warn" ? "text-butter-ink" : "text-ink"}`}>{label}</span>
+        <span className={`block whitespace-nowrap text-ui ${tone === "warn" ? "text-butter-ink" : "text-ink"}`}>{label}</span>
         {hint ? <span className="block text-xs text-body">{hint}</span> : null}
       </span>
-      {value !== undefined ? <span className="min-w-0 flex-1 truncate text-right text-[14px] text-body">{value}</span> : null}
+      {value !== undefined ? <span className="min-w-0 flex-1 truncate text-right text-body2 text-body">{value}</span> : null}
       {right !== undefined ? (
         right
       ) : onClick || href ? (
@@ -441,12 +467,29 @@ export function RowCard({ children, className = "" }: { children: ReactNode; cla
   return <div className={`divide-y divide-line overflow-hidden rounded-card border-[1.5px] border-line bg-white ${className}`}>{children}</div>;
 }
 
-/** Small spinner. */
+/** Small spinner (in-button / inline use). */
 export function Spinner({ label }: { label?: string }) {
   return (
     <div className="flex items-center gap-3 text-body">
       <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-blush-line border-t-brand" />
       {label ? <span className="text-sm">{label}</span> : null}
+    </div>
+  );
+}
+
+/**
+ * Pulsing placeholder block. Pulse is disabled automatically under
+ * prefers-reduced-motion by the global rule in globals.css.
+ */
+export function Skeleton({ className = "" }: { className?: string }) {
+  return <div className={`animate-pulse rounded-[10px] bg-line/70 ${className}`} aria-hidden />;
+}
+
+/** Centered page loader for secondary screens (keeps content from jumping to the top-left). */
+export function PageLoader({ label }: { label?: string }) {
+  return (
+    <div className="flex min-h-[55vh] items-center justify-center" role="status" aria-live="polite">
+      <Spinner label={label} />
     </div>
   );
 }
@@ -500,12 +543,12 @@ export function SendsToday({
     <div className={`rounded-[18px] border-[1.5px] border-line bg-white px-4 py-3 ${className}`}>
       <div className="mb-2 flex items-center justify-between">
         <span className="label-mono">Sends today</span>
-        <span className="font-mono text-[13px] font-medium text-ink">
+        <span className="font-mono text-caption font-medium text-ink">
           {sent} / {limit}
         </span>
       </div>
       <Progress value={sent} max={limit} />
-      {hint ? <p className="mt-2 text-[13px] text-body">{hint}</p> : null}
+      {hint ? <p className="mt-2 text-caption text-body">{hint}</p> : null}
     </div>
   );
 }

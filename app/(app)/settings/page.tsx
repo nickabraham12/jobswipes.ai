@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, postJson, patchJson, del } from "@/lib/client/api";
-import { Spinner, SectionLabel, RowCard, ListRow, Checkbox, PillButton } from "@/components/ui";
+import { PageLoader, SectionLabel, RowCard, ListRow, Checkbox, PillButton } from "@/components/ui";
 
 const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const TONES = ["Direct", "Warm", "Formal"];
@@ -21,7 +21,7 @@ export default function SettingsPage() {
     load().catch(() => setMe(false));
   }, []);
 
-  if (me === null) return <Spinner label="Loading settings" />;
+  if (me === null) return <PageLoader label="Loading settings" />;
   if (!me) return <p className="text-body">Could not load settings.</p>;
 
   const p = me.profile ?? {};

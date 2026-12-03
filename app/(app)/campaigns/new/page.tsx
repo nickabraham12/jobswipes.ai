@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CampaignForm } from "@/components/CampaignForm";
 import { api } from "@/lib/client/api";
-import { Spinner } from "@/components/ui";
+import { PageLoader } from "@/components/ui";
 
 function NewInner() {
   const params = useSearchParams();
@@ -19,7 +19,7 @@ function NewInner() {
       .catch(() => setRole(""));
   }, [queryRole]);
 
-  if (role === null) return <Spinner label="Loading" />;
+  if (role === null) return <PageLoader label="Loading" />;
   return <CampaignForm initial={{ role }} />;
 }
 

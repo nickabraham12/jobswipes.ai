@@ -3,7 +3,7 @@
 import { use, useEffect, useState } from "react";
 import { api } from "@/lib/client/api";
 import { CampaignForm, type CampaignValues } from "@/components/CampaignForm";
-import { Spinner } from "@/components/ui";
+import { PageLoader } from "@/components/ui";
 
 export default function EditCampaignPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -25,6 +25,6 @@ export default function EditCampaignPage({ params }: { params: Promise<{ id: str
       .catch(() => setInitial({}));
   }, [id]);
 
-  if (!initial) return <Spinner label="Loading campaign" />;
+  if (!initial) return <PageLoader label="Loading campaign" />;
   return <CampaignForm initial={initial} campaignId={id} />;
 }

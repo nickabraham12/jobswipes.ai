@@ -16,7 +16,8 @@ export const brand = {
   mint: "#C2F4DB",
   mintInk: "#0F6B47",
   butter: "#F7EAD5",
-  butterInk: "#8A5A12",
+  butterLine: "#E6CFA3",
+  butterInk: "#7A4F10",
 } as const;
 
 /**

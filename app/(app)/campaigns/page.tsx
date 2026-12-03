@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, patchJson } from "@/lib/client/api";
-import { PillLink, Spinner, StatTile, CountTile, TagPill, SendsToday } from "@/components/ui";
+import { PillLink, Skeleton, StatTile, CountTile, TagPill, SendsToday } from "@/components/ui";
 
 type Stats = {
   sent: number;
@@ -49,7 +49,7 @@ export default function CampaignsPage() {
     load();
   }
 
-  if (!campaigns) return <Spinner label="Loading campaigns" />;
+  if (!campaigns) return <CampaignsSkeleton />;
 
   const totals = campaigns.reduce(
     (t, c) => ({
@@ -171,4 +171,39 @@ function nextPull(iso: string | null) {
   const d = new Date(iso);
   if (d.getTime() <= Date.now()) return "due";
   return d.toLocaleDateString(undefined, { weekday: "short" });
+}
+
+/** Loading state that mirrors the real campaigns layout to avoid a content jump. */
+function CampaignsSkeleton() {
+  return (
+    <div>
+      <header className="mb-5 flex items-start justify-between gap-4">
+        <div>
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="mt-2 h-4 w-64" />
+        </div>
+        <Skeleton className="h-9 w-28 rounded-pill" />
+      </header>
+      <Skeleton className="mb-4 h-20 w-full rounded-[18px] md:hidden" />
+      <div className="mb-5 hidden grid-cols-2 gap-3 md:grid lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className="h-[72px] rounded-[18px]" />
+        ))}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="rounded-card border-[1.5px] border-line bg-white p-5">
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="mt-2 h-4 w-28" />
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              <Skeleton className="h-14 rounded-[14px]" />
+              <Skeleton className="h-14 rounded-[14px]" />
+              <Skeleton className="h-14 rounded-[14px]" />
+            </div>
+            <Skeleton className="mt-4 h-4 w-52" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }

@@ -3,7 +3,7 @@
 import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, postJson } from "@/lib/client/api";
-import { Spinner, PillButton } from "@/components/ui";
+import { Spinner, PageLoader, PillButton } from "@/components/ui";
 import { CompanyStats, WhyNowList, OrgChart, type DeckCard } from "@/components/CompanyPanel";
 
 /** M9 · Company deep-dive (mobile route; the same data is a side panel on desktop decks). */
@@ -20,7 +20,7 @@ export default function CompanyDeepDivePage({ params }: { params: Promise<{ id: 
       .catch(() => setM(false));
   }, [id]);
 
-  if (m === null) return <Spinner label="Loading company" />;
+  if (m === null) return <PageLoader label="Loading company" />;
   if (!m) return <p className="text-body">Not found.</p>;
 
   const first = m.contact_name.split(" ")[0];

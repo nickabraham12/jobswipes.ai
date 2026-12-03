@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
 import { api, postJson, patchJson } from "@/lib/client/api";
 import { SwipeCard } from "@/components/SwipeCard";
-import { PillButton, PillLink, Spinner, CircleButton, Avatar, TagPill, KeyCap } from "@/components/ui";
+import { PillButton, PillLink, Spinner, Skeleton, CircleButton, Avatar, TagPill, KeyCap } from "@/components/ui";
 import { SendIcon } from "@/components/AuthForm";
 import { CompanyPanel, OrgPanel, RULE_LABEL, postedAgo, type DeckCard } from "@/components/CompanyPanel";
 
@@ -52,7 +52,7 @@ export default function DeckPage({ params }: { params: Promise<{ id: string }> }
     }
   }, [card]);
 
-  if (!cards) return <Spinner label="Finding decision makers…" />;
+  if (!cards) return <DeckSkeleton />;
 
   const remaining = Math.max(0, cards.length - i);
 
@@ -182,7 +182,7 @@ export default function DeckPage({ params }: { params: Promise<{ id: string }> }
                 {/* Mobile contact block */}
                 <div className="md:hidden">
                   <div className="flex items-center gap-4">
-                    <Avatar size={60} />
+                    <Avatar size={60} name={card.contact_name} />
                     <div className="min-w-0">
                       <div className="truncate text-[19px] font-semibold text-ink">{card.contact_name}</div>
                       <div className="truncate text-[15px] text-body">{card.contact_title}</div>
@@ -224,7 +224,7 @@ export default function DeckPage({ params }: { params: Promise<{ id: string }> }
                 {/* Desktop contact + inline editable draft */}
                 <div className="hidden md:block">
                   <div className="flex items-center gap-3 rounded-[16px] bg-paper-2 px-4 py-3">
-                    <Avatar size={40} solid />
+                    <Avatar size={40} name={card.contact_name} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[15px] font-semibold text-ink">{card.contact_name}</div>
                       <div className="truncate text-[12px] text-body">{card.contact_title}</div>
@@ -357,6 +357,39 @@ function EmptyDeck({ caughtUp, building, stats }: { caughtUp: boolean; building:
             New campaign
           </PillLink>
         ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** Loading state matching the deck card so swiping content doesn't jump in. */
+function DeckSkeleton() {
+  return (
+    <div>
+      <div className="mb-4 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <Skeleton className="h-10 w-10 rounded-full" />
+          <div>
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="mt-2 h-3 w-28" />
+          </div>
+        </div>
+        <Skeleton className="hidden h-6 w-48 md:block" />
+      </div>
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="md:mx-auto md:max-w-[680px] lg:mx-0 lg:max-w-none">
+          <div className="rounded-card border-[1.5px] border-line bg-white p-5">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="mt-3 h-7 w-3/4" />
+            <Skeleton className="mt-4 h-16 w-full rounded-[16px]" />
+            <Skeleton className="mt-4 h-10 w-full rounded-pill" />
+            <Skeleton className="mt-3 h-32 w-full rounded-[16px]" />
+          </div>
+          <div className="mt-6 flex justify-center gap-4">
+            <Skeleton className="h-14 w-14 rounded-full" />
+            <Skeleton className="h-14 w-40 rounded-pill" />
+          </div>
+        </div>
       </div>
     </div>
   );

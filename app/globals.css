@@ -17,7 +17,8 @@
   --mint: #c2f4db;
   --mint-ink: #0f6b47;
   --butter: #f7ead5;
-  --butter-ink: #8a5a12;
+  --butter-line: #e6cfa3;
+  --butter-ink: #7a4f10;
 }
 
 * {
@@ -119,7 +120,7 @@ select:focus {
 
 input::placeholder,
 textarea::placeholder {
-  color: #9a97a3;
+  color: #817e8a;
 }
 
 /* Hide horizontal scrollbars on chip rows. */
@@ -160,8 +161,24 @@ textarea::placeholder {
   }
 }
 .fly-left {
-  animation: flyLeft 0.32s ease-in forwards;
+  animation: flyLeft 0.3s cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 .fly-right {
-  animation: flyRight 0.32s ease-in forwards;
+  animation: flyRight 0.3s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+/* Respect users who ask for less motion: neutralize decorative animation,
+   keep transforms instant but still functional. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .confetti-dot {
+    animation: none !important;
+  }
 }

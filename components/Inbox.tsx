@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api, postJson, patchJson } from "@/lib/client/api";
-import { Spinner, StatusPill, Avatar, PillButton } from "@/components/ui";
+import { Skeleton, StatusPill, Avatar, PillButton } from "@/components/ui";
 import { SendIcon } from "@/components/AuthForm";
 
 type Convo = {
@@ -88,9 +88,18 @@ export function InboxView({ selectedId }: { selectedId?: string }) {
 
           <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             {!list ? (
-              <div className="p-4">
-                <Spinner label="Loading inbox" />
-              </div>
+              <ul className="flex flex-col gap-3 lg:gap-0 lg:divide-y lg:divide-line" aria-hidden>
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <li key={i} className="flex gap-3 rounded-[20px] border-[1.5px] border-line bg-white px-4 py-4 lg:rounded-none lg:border-0 lg:px-3 lg:py-3">
+                    <Skeleton className="h-[52px] w-[52px] rounded-full lg:h-9 lg:w-9" />
+                    <div className="min-w-0 flex-1">
+                      <Skeleton className="h-4 w-32" />
+                      <Skeleton className="mt-2 h-3 w-40" />
+                      <Skeleton className="mt-2 h-3 w-full max-w-[220px]" />
+                    </div>
+                  </li>
+                ))}
+              </ul>
             ) : list.length === 0 ? (
               <div className="rounded-card border-[1.5px] border-line bg-white p-6 text-center text-[15px] text-body lg:border-0">
                 Nothing here yet. Swiped-right emails show up here.
@@ -108,7 +117,7 @@ export function InboxView({ selectedId }: { selectedId?: string }) {
                           highlight ? "border-brand" : "border-line"
                         } ${active ? "lg:bg-blush" : "lg:bg-white"}`}
                       >
-                        <Avatar size={52} className="lg:!h-9 lg:!w-9" />
+                        <Avatar size={52} name={c.contact_name} className="lg:!h-9 lg:!w-9" />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline justify-between gap-2">
                             <span className={`truncate text-[18px] lg:text-[13px] ${c.unread ? "font-semibold" : "font-medium"}`}>{c.contact_name}</span>
@@ -191,8 +200,16 @@ export function Thread({ id, embedded }: { id: string; embedded?: boolean }) {
 
   if (convo === null)
     return (
-      <div className="p-4">
-        <Spinner label="Loading conversation" />
+      <div className="flex flex-col gap-4 p-4" aria-hidden>
+        <div className="flex items-center gap-3">
+          <Skeleton className="h-11 w-11 rounded-full" />
+          <div>
+            <Skeleton className="h-4 w-36" />
+            <Skeleton className="mt-2 h-3 w-48" />
+          </div>
+        </div>
+        <Skeleton className="ml-auto h-28 w-3/4 rounded-[20px]" />
+        <Skeleton className="h-20 w-2/3 rounded-[20px]" />
       </div>
     );
   if (!convo) return <p className="p-4 text-body">Not found.</p>;
@@ -235,7 +252,7 @@ export function Thread({ id, embedded }: { id: string; embedded?: boolean }) {
             <path d="m15 18-6-6 6-6" />
           </svg>
         </button>
-        <Avatar size={48} className="lg:!h-9 lg:!w-9" />
+        <Avatar size={48} name={convo.contact_name} className="lg:!h-9 lg:!w-9" />
         <div className="min-w-0 flex-1">
           <div className="truncate text-[18px] font-semibold text-ink lg:text-[14px]">{convo.contact_name}</div>
           <div className="truncate text-[14px] text-body lg:text-[11px]">

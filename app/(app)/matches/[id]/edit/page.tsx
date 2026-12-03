@@ -3,7 +3,7 @@
 import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, postJson, patchJson } from "@/lib/client/api";
-import { PillButton, Spinner, Segmented, Avatar, Checkbox } from "@/components/ui";
+import { PillButton, Spinner, PageLoader, Segmented, Avatar, Checkbox } from "@/components/ui";
 
 /** M10 · Review message. */
 export default function MatchEditPage({ params }: { params: Promise<{ id: string }> }) {
@@ -28,7 +28,7 @@ export default function MatchEditPage({ params }: { params: Promise<{ id: string
     });
   }, [id]);
 
-  if (!match) return <Spinner label="Loading draft" />;
+  if (!match) return <PageLoader label="Loading draft" />;
 
   async function rewrite() {
     setBusy("rewrite");
@@ -84,7 +84,7 @@ export default function MatchEditPage({ params }: { params: Promise<{ id: string
 
       {/* Contact card */}
       <div className="flex items-center gap-3 rounded-[20px] border-[1.5px] border-line bg-white px-4 py-3">
-        <Avatar size={48} />
+        <Avatar size={48} name={match?.contact_name} />
         <div className="min-w-0 flex-1">
           <div className="truncate text-[17px] font-semibold text-ink">{match.contact_name}</div>
           <div className="truncate text-[14px] text-body">

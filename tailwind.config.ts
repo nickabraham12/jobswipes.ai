@@ -35,12 +35,22 @@ const config: Config = {
         mint: "#C2F4DB",
         "mint-ink": "#0F6B47",
         butter: "#F7EAD5",
-        "butter-ink": "#8A5A12",
+        "butter-line": "#E6CFA3",
+        "butter-ink": "#7A4F10",
       },
       fontFamily: {
         display: ["var(--font-bricolage)", "system-ui", "sans-serif"],
         sans: ["var(--font-instrument)", "system-ui", "sans-serif"],
         mono: ["var(--font-geist-mono)", "ui-monospace", "monospace"],
+      },
+      // Semantic type scale (pair size + line-height so callers stop hand-picking
+      // arbitrary px). label = mono caps, caption = hints, body2 = dense rows,
+      // ui = default control/label text.
+      fontSize: {
+        label: ["11px", { lineHeight: "1", letterSpacing: "0.06em" }],
+        caption: ["13px", "1.45"],
+        body2: ["14px", "1.5"],
+        ui: ["15px", "1.5"],
       },
       borderRadius: {
         pill: "999px",

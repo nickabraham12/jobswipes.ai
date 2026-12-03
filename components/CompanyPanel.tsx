@@ -170,7 +170,7 @@ function OrgRow({ name, title, highlight, ghost, size }: { name: string; title: 
         highlight ? "border-brand bg-blush" : ghost ? "border-dashed border-blush-line bg-white" : "border-line bg-white"
       }`}
     >
-      <Avatar size={md ? 36 : 28} solid={!ghost} className={ghost ? "!bg-white" : ""} />
+      <Avatar size={md ? 36 : 28} name={ghost ? undefined : name} solid={!ghost} className={ghost ? "!bg-white" : ""} />
       <div className="min-w-0 flex-1">
         <div className={`truncate font-semibold text-ink ${md ? "text-[15px]" : "text-[13px]"}`}>{name}</div>
         <div className={`truncate text-body ${md ? "text-[13px]" : "text-[11px]"}`}>{title}</div>

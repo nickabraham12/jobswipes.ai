@@ -72,7 +72,7 @@ export function AppShell({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex min-h-[44px] items-center gap-3 rounded-pill px-4 text-[15px] font-semibold transition ${
+                className={`flex min-h-[44px] items-center gap-3 rounded-pill px-4 text-[15px] font-semibold transition-colors duration-150 ${
                   active ? "bg-blush text-brand" : "text-ink hover:bg-paper-2"
                 }`}
               >
