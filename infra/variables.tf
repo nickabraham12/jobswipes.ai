@@ -21,16 +21,47 @@ variable "image_tag" {
   description = "Container image tag the services run (prod pins a git SHA)."
 }
 
-variable "domain_name" {
+variable "zone_name" {
   type        = string
   default     = "jinder.ai"
-  description = "Canonical public hostname for the app (ACM cert + ALB). Optional until DNS is ready."
+  description = "Route53 hosted zone the DNS records live in (the registrable domain). The app host and the Webflow marketing site both live inside this zone."
+}
+
+variable "domain_name" {
+  type        = string
+  default     = "app.jinder.ai"
+  description = "Canonical public hostname the app is served from (ACM cert + ALB). The apex (zone_name) is served by Webflow, so the app lives on this subdomain."
 }
 
 variable "redirect_subdomains" {
   type        = list(string)
-  default     = ["app"]
-  description = "Subdomains that 301-redirect to the canonical domain_name (e.g. app.jinder.ai -> jinder.ai). Each is added as a cert SAN, a DNS record, and an ALB redirect rule."
+  default     = []
+  description = "Subdomains that 301-redirect to the canonical domain_name. Each is added as a cert SAN, a DNS record, and an ALB redirect rule."
+}
+
+# --- Webflow marketing site (served at the zone apex + www) ----------------
+variable "webflow_enabled" {
+  type        = bool
+  default     = true
+  description = "When true, point the zone apex + www at Webflow (the marketing site) and add the Webflow domain-verification TXT."
+}
+
+variable "webflow_apex_ip" {
+  type        = string
+  default     = "198.202.211.1"
+  description = "Webflow's A-record IP for the root domain."
+}
+
+variable "webflow_cname_target" {
+  type        = string
+  default     = "cdn.webflow.com"
+  description = "Webflow's CNAME target for the www subdomain."
+}
+
+variable "webflow_verification_txt" {
+  type        = string
+  default     = "one-time-verification=d545d839-a70c-4d1c-9752-4acd6a478d51"
+  description = "Value for the _webflow TXT record Webflow uses to verify domain ownership."
 }
 
 variable "google_client_id" {

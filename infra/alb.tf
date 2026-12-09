@@ -25,8 +25,8 @@ resource "aws_lb_target_group" "web" {
 # --- DNS + TLS (only when a domain is configured) --------------------------
 # The hosted zone is created by the domain registration; we read it here.
 data "aws_route53_zone" "main" {
-  count        = var.domain_name != "" ? 1 : 0
-  name         = "${var.domain_name}."
+  count        = var.zone_name != "" ? 1 : 0
+  name         = "${var.zone_name}."
   private_zone = false
 }
 
@@ -73,7 +73,9 @@ resource "aws_acm_certificate_validation" "main" {
   validation_record_fqdns = [for r in aws_route53_record.cert_validation : r.fqdn]
 }
 
-# Apex A/ALIAS record pointing the canonical domain at the load balancer.
+# A/ALIAS record pointing the app host (var.domain_name, e.g. app.jinder.ai) at
+# the load balancer. The zone apex itself (jinder.ai) is served by Webflow; see
+# marketing-dns.tf.
 resource "aws_route53_record" "apex" {
   count   = var.domain_name != "" ? 1 : 0
   zone_id = data.aws_route53_zone.main[0].zone_id
