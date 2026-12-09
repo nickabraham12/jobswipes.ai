@@ -85,10 +85,11 @@ export function checkEmail(out: WriterOutput, input: WriterInput): string[] {
   const subject = out.subject ?? "";
 
   const wc = wordCount(body);
-  // Floor is 30 (not 45): a grounded email for a sparse profile is honestly
-  // short. The old 45 floor only passed when the model padded with invented
+  // Ceiling is 90 to match the writer prompt's 40-90 word target. Floor is 30
+  // (not 40): a grounded email for a sparse profile is honestly short, and the
+  // old higher floor only passed when the model padded with invented
   // achievements, which is exactly what we're trying to stop.
-  if (wc < 30 || wc > 80) fails.push(`body is ${wc} words (need 30-80)`);
+  if (wc < 30 || wc > 90) fails.push(`body is ${wc} words (need 30-90)`);
 
   if (subject !== subject.toLowerCase()) fails.push("subject is not all lowercase");
 
