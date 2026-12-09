@@ -30,11 +30,19 @@ data "aws_route53_zone" "main" {
   private_zone = false
 }
 
-# ACM cert (only when a domain is configured).
+locals {
+  # Fully-qualified redirect hosts, e.g. ["app.jinder.ai"]. These serve a 301 to
+  # the canonical domain_name; they do not host the app.
+  redirect_hosts = var.domain_name != "" ? [for s in var.redirect_subdomains : "${s}.${var.domain_name}"] : []
+}
+
+# ACM cert for the canonical domain + any redirect hosts (so HTTPS is valid on
+# both, e.g. a browser hitting https://app.jinder.ai before the 301).
 resource "aws_acm_certificate" "main" {
-  count             = var.domain_name != "" ? 1 : 0
-  domain_name       = var.domain_name
-  validation_method = "DNS"
+  count                     = var.domain_name != "" ? 1 : 0
+  domain_name               = var.domain_name
+  subject_alternative_names = local.redirect_hosts
+  validation_method         = "DNS"
 
   lifecycle {
     create_before_destroy = true
@@ -65,12 +73,27 @@ resource "aws_acm_certificate_validation" "main" {
   validation_record_fqdns = [for r in aws_route53_record.cert_validation : r.fqdn]
 }
 
-# Apex A/ALIAS record pointing the domain at the load balancer.
+# Apex A/ALIAS record pointing the canonical domain at the load balancer.
 resource "aws_route53_record" "apex" {
   count   = var.domain_name != "" ? 1 : 0
   zone_id = data.aws_route53_zone.main[0].zone_id
   name    = var.domain_name
   type    = "A"
+
+  alias {
+    name                   = aws_lb.main.dns_name
+    zone_id                = aws_lb.main.zone_id
+    evaluate_target_health = true
+  }
+}
+
+# A/ALIAS records for each redirect host (e.g. app.jinder.ai). They point at the
+# same load balancer; the ALB listener rule below turns them into a 301.
+resource "aws_route53_record" "redirect" {
+  for_each = toset(local.redirect_hosts)
+  zone_id  = data.aws_route53_zone.main[0].zone_id
+  name     = each.value
+  type     = "A"
 
   alias {
     name                   = aws_lb.main.dns_name
@@ -117,5 +140,32 @@ resource "aws_lb_listener" "https" {
   default_action {
     type             = "forward"
     target_group_arn = aws_lb_target_group.web.arn
+  }
+}
+
+# Redirect requests on a redirect host (e.g. app.jinder.ai) to the canonical
+# domain, preserving path + query. Port 80 already redirects to 443 keeping the
+# host, so this catches both http and https hits to app.jinder.ai.
+resource "aws_lb_listener_rule" "redirect_to_canonical" {
+  count        = var.domain_name != "" && length(local.redirect_hosts) > 0 ? 1 : 0
+  listener_arn = aws_lb_listener.https[0].arn
+  priority     = 10
+
+  action {
+    type = "redirect"
+    redirect {
+      host        = var.domain_name
+      path        = "/#{path}"
+      query       = "#{query}"
+      port        = "443"
+      protocol    = "HTTPS"
+      status_code = "HTTP_301"
+    }
+  }
+
+  condition {
+    host_header {
+      values = local.redirect_hosts
+    }
   }
 }
