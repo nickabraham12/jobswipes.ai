@@ -13,11 +13,21 @@ export default function OnboardingWinsPage() {
   const router = useRouter();
   const [wins, setWins] = useState<string[]>(["", "", ""]);
   const [firstRole, setFirstRole] = useState<string | null>(null);
+  const [fromProfile, setFromProfile] = useState(false);
 
   useEffect(() => {
-    api<{ profile: { wins?: string[]; default_roles?: string[] } }>("/api/profile")
+    api<{ profile: { wins?: string[]; default_roles?: string[]; profile_review?: { highlights?: string[] } } }>("/api/profile")
       .then((d) => {
-        if (d.profile?.wins?.length) setWins([0, 1, 2].map((i) => d.profile.wins?.[i] ?? ""));
+        const saved = d.profile?.wins ?? [];
+        // Pre-fill the three wins from the achievements we generated off the
+        // LinkedIn profile review, unless the user already saved their own.
+        const highlights = d.profile?.profile_review?.highlights ?? [];
+        if (saved.length) {
+          setWins([0, 1, 2].map((i) => saved[i] ?? ""));
+        } else if (highlights.length) {
+          setWins([0, 1, 2].map((i) => highlights[i] ?? ""));
+          setFromProfile(true);
+        }
         setFirstRole(d.profile?.default_roles?.[0] ?? null);
       })
       .catch(() => {});
@@ -36,7 +46,11 @@ export default function OnboardingWinsPage() {
     <OnboardingShell
       step="wins"
       title="What are you proudest of?"
-      subtitle="Two or three wins with numbers. We'll pick the best fit for each email."
+      subtitle={
+        fromProfile
+          ? "We drafted these from your LinkedIn profile. Edit the numbers so they're exactly right."
+          : "Two or three wins with numbers. We'll pick the best fit for each email."
+      }
       footer={
         <PillButton full size="lg" onClick={finish} disabled={filled.length === 0}>
           Find my first jobs

@@ -20,7 +20,8 @@ export default function OnboardingRolesPage() {
       .catch(() => {});
   }, []);
 
-  const full = roles.length >= 3;
+  const MAX_ROLES = 6;
+  const full = roles.length >= MAX_ROLES;
 
   function add(role: string) {
     const r = role.trim();
@@ -74,7 +75,7 @@ export default function OnboardingRolesPage() {
           <input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="e.g. Director of Marketing" disabled={full} />
         </label>
       </form>
-      {full ? <p className="mt-2 text-[13px] text-body">Up to 3 roles. Remove one to add another.</p> : null}
+      {full ? <p className="mt-2 text-[13px] text-body">Up to {MAX_ROLES} roles. Remove one to add another.</p> : null}
 
       {suggestions.length ? (
         <>

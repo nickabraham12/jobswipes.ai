@@ -12,6 +12,38 @@ const WINDOWS: { id: "24h" | "7d" | "30d"; label: string }[] = [
 ];
 const SIZES = ["11-50", "51-200", "201-1000", "1000+"];
 const SIZE_LABEL: Record<string, string> = { "11-50": "11–50", "51-200": "51–200", "201-1000": "201–1,000", "1000+": "1,000+" };
+const LOCATIONS = [
+  "Remote · US",
+  "Remote · Global",
+  "United States",
+  "San Francisco Bay Area",
+  "New York",
+  "Austin",
+  "Boston",
+  "Seattle",
+  "Remote · Europe",
+  "United Kingdom",
+  "Canada",
+];
+const INDUSTRIES = [
+  "SaaS",
+  "Fintech",
+  "Healthcare / HealthTech",
+  "E-commerce / Retail",
+  "AI / ML",
+  "Cybersecurity",
+  "Marketing / AdTech",
+  "Logistics / Supply Chain",
+  "Education / EdTech",
+  "Real Estate / PropTech",
+  "Media / Entertainment",
+  "Energy / CleanTech",
+];
+
+/** Keep an already-saved value selectable even if it is not in the preset list. */
+function withCurrent(options: string[], current: string): string[] {
+  return current && !options.includes(current) ? [current, ...options] : options;
+}
 
 export type CampaignValues = {
   role: string;
@@ -101,10 +133,24 @@ export function CampaignForm({ initial, campaignId }: { initial: Partial<Campaig
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Location">
-                <input value={v.location} onChange={(e) => setV({ ...v, location: e.target.value })} placeholder="Remote · US" />
+                <select value={v.location} onChange={(e) => setV({ ...v, location: e.target.value })}>
+                  <option value="">Any location</option>
+                  {withCurrent(LOCATIONS, v.location).map((o) => (
+                    <option key={o} value={o}>
+                      {o}
+                    </option>
+                  ))}
+                </select>
               </Field>
               <Field label="Industry">
-                <input value={v.industry} onChange={(e) => setV({ ...v, industry: e.target.value })} placeholder="e.g. SaaS" />
+                <select value={v.industry} onChange={(e) => setV({ ...v, industry: e.target.value })}>
+                  <option value="">Any industry</option>
+                  {withCurrent(INDUSTRIES, v.industry).map((o) => (
+                    <option key={o} value={o}>
+                      {o}
+                    </option>
+                  ))}
+                </select>
               </Field>
             </div>
 

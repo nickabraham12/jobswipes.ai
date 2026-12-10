@@ -9,7 +9,7 @@ export const GET = withUser(async (user) => {
 });
 
 const Patch = z.object({
-  default_roles: z.array(z.string()).max(3).optional(),
+  default_roles: z.array(z.string()).max(6).optional(),
   wins: z.array(z.string()).max(3).optional(),
   tone: z.string().optional(),
   linkedin_url: z.string().optional(),

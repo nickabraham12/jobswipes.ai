@@ -15,13 +15,14 @@ type CampaignRow = {
   require_headcount_growth: boolean;
   status: string;
   next_pull_at: string | null;
+  last_pulled_at: string | null;
 };
 
 /** List campaigns with funnel counts and the "+N this week" badge. */
 export const GET = withUser(async (user) => {
   const rows = await many<CampaignRow>(
     `select id, role, location, industry, posted_window, company_sizes, require_recent_funding,
-       require_headcount_growth, status, next_pull_at
+       require_headcount_growth, status, next_pull_at, last_pulled_at
      from campaigns where user_id = $1 order by created_at desc`,
     [user.id],
   );

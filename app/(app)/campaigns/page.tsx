@@ -25,8 +25,14 @@ type Campaign = {
   require_headcount_growth: boolean;
   status: string;
   next_pull_at: string | null;
+  last_pulled_at: string | null;
   stats: Stats;
 };
+
+/** A pull is in flight when an active campaign has never finished one yet. */
+function isSearching(c: Campaign) {
+  return c.status === "active" && !c.last_pulled_at;
+}
 
 /** M7 / D3 · Campaigns. */
 export default function CampaignsPage() {
@@ -43,6 +49,14 @@ export default function CampaignsPage() {
       .then((m) => setSends({ sentToday: m.sentToday ?? 0, dailyLimit: m.dailyLimit ?? 25 }))
       .catch(() => {});
   }, []);
+
+  // While any campaign is still running its first pull, poll so the
+  // "Searching jobs" indicator clears (and the counts fill in) on its own.
+  useEffect(() => {
+    if (!campaigns?.some(isSearching)) return;
+    const t = setInterval(() => load().catch(() => {}), 5000);
+    return () => clearInterval(t);
+  }, [campaigns]);
 
   async function toggle(c: Campaign) {
     await patchJson(`/api/campaigns/${c.id}`, { status: c.status === "active" ? "paused" : "active" });
@@ -99,6 +113,7 @@ export default function CampaignsPage() {
         <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
           {campaigns.map((c) => {
             const paused = c.status === "paused";
+            const searching = isSearching(c);
             return (
               <article key={c.id} className={`flex flex-col rounded-card border-[1.5px] border-line bg-white ${paused ? "opacity-70" : ""}`}>
                 <Link href={`/campaigns/${c.id}/deck`} className="block p-5 pb-4 text-ink">
@@ -106,6 +121,11 @@ export default function CampaignsPage() {
                     <h2 className="font-display text-[22px] font-extrabold leading-tight text-ink md:text-[19px]">{c.role}</h2>
                     {paused ? (
                       <TagPill tone="blush">Paused</TagPill>
+                    ) : searching ? (
+                      <TagPill tone="butter" className="shrink-0 whitespace-nowrap">
+                        <span className="mr-1.5 inline-block h-3 w-3 animate-spin rounded-full border-2 border-butter-line border-t-butter-ink align-[-1px]" />
+                        Searching jobs
+                      </TagPill>
                     ) : c.stats.newThisWeek > 0 ? (
                       <TagPill tone="mint">
                         +{c.stats.newThisWeek} <span className="hidden md:inline">new</span> this week
@@ -125,7 +145,7 @@ export default function CampaignsPage() {
                   </p>
                 </Link>
                 <footer className="hidden items-center justify-between border-t-[1.5px] border-line px-4 py-2.5 md:flex">
-                  <span className="text-[12px] text-body">{paused ? "Paused · no new roles" : `Next pull: ${nextPull(c.next_pull_at)}`}</span>
+                  <span className="text-[12px] text-body">{paused ? "Paused · no new roles" : searching ? "Searching for jobs…" : `Next pull: ${nextPull(c.next_pull_at)}`}</span>
                   <div className="flex items-center gap-1">
                     <button type="button" onClick={() => toggle(c)} className="min-h-[36px] rounded-pill px-3 text-[12px] font-semibold text-brand hover:bg-blush">
                       {paused ? "Resume" : "Pause"}
