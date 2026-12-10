@@ -23,13 +23,13 @@ variable "image_tag" {
 
 variable "zone_name" {
   type        = string
-  default     = "jinder.ai"
+  default     = "jobswipes.ai"
   description = "Route53 hosted zone the DNS records live in (the registrable domain). The app host and the Webflow marketing site both live inside this zone."
 }
 
 variable "domain_name" {
   type        = string
-  default     = "app.jinder.ai"
+  default     = "app.jobswipes.ai"
   description = "Canonical public hostname the app is served from (ACM cert + ALB). The apex (zone_name) is served by Webflow, so the app lives on this subdomain."
 }
 
@@ -60,8 +60,8 @@ variable "webflow_cname_target" {
 
 variable "webflow_verification_txt" {
   type        = string
-  default     = "one-time-verification=d545d839-a70c-4d1c-9752-4acd6a478d51"
-  description = "Value for the _webflow TXT record Webflow uses to verify domain ownership."
+  default     = ""
+  description = "Value for the _webflow TXT record Webflow uses to verify domain ownership (unique per domain). Empty = skip the TXT until Webflow provides the token."
 }
 
 variable "google_client_id" {

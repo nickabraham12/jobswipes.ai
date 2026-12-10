@@ -29,9 +29,10 @@ resource "aws_route53_record" "webflow_www" {
   allow_overwrite = true
 }
 
-# Domain-ownership verification for Webflow.
+# Domain-ownership verification for Webflow (unique token per domain; added once
+# Webflow provides it for this zone).
 resource "aws_route53_record" "webflow_verify" {
-  count           = local.webflow_on ? 1 : 0
+  count           = local.webflow_on && var.webflow_verification_txt != "" ? 1 : 0
   zone_id         = data.aws_route53_zone.main[0].zone_id
   name            = "_webflow.${var.zone_name}"
   type            = "TXT"
