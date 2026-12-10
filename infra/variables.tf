@@ -60,7 +60,7 @@ variable "webflow_cname_target" {
 
 variable "webflow_verification_txt" {
   type        = string
-  default     = ""
+  default     = "one-time-verification=a897c8c1-1791-430d-9573-89ebd589be59"
   description = "Value for the _webflow TXT record Webflow uses to verify domain ownership (unique per domain). Empty = skip the TXT until Webflow provides the token."
 }
 
