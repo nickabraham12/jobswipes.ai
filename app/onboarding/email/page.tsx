@@ -14,6 +14,7 @@ function EmailInner() {
   const [connecting, setConnecting] = useState<string | null>(null);
   const [connected, setConnected] = useState<{ provider: string; email: string } | null>(null);
   const [resumeName, setResumeName] = useState<string | null>(null);
+  const [connectError, setConnectError] = useState<string | null>(null);
 
   useEffect(() => {
     api<{ emailAccount: { provider: string; email: string; status: string } | null; profile: { resume_path?: string | null } }>("/api/me")
@@ -25,11 +26,21 @@ function EmailInner() {
   }, []);
 
   async function connect(provider: "GOOGLE" | "OUTLOOK") {
+    setConnectError(null);
     setConnecting(provider);
     try {
       const { url } = await postJson<{ url: string }>("/api/email/connect", { provider });
       window.location.href = url;
-    } catch {
+    } catch (e) {
+      // Surface the failure instead of silently doing nothing. The most common
+      // cause is an inactive email provider (Unipile) subscription, which the
+      // API reports as a 403.
+      const msg = (e as Error).message ?? "";
+      setConnectError(
+        /inactive_subscription|403/i.test(msg)
+          ? "Email connection is temporarily unavailable. Please try again later."
+          : "Couldn't start the email connection. Please try again.",
+      );
       setConnecting(null);
     }
   }
@@ -57,9 +68,9 @@ function EmailInner() {
         </PillButton>
       }
     >
-      {error ? (
+      {error || connectError ? (
         <p className="mb-4 rounded-[16px] bg-butter px-4 py-3 text-sm text-butter-ink">
-          {error === "expired" ? "That link expired. Try again." : "Couldn't connect. Try again."}
+          {connectError ?? (error === "expired" ? "That link expired. Try again." : "Couldn't connect. Try again.")}
         </p>
       ) : null}
 
