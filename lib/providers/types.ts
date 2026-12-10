@@ -53,6 +53,8 @@ export type Signal = { type: string; date: string; line: string };
 
 export type UnipileAuthLink = { url: string; state: string };
 
+export type UnipileAttachment = { filename: string; contentType: string; content: Buffer };
+
 export type UnipileSendInput = {
   accountId: string;
   to: { name: string; email: string };
@@ -60,8 +62,7 @@ export type UnipileSendInput = {
   html: string;
   plainText: string;
   replyToProviderId?: string;
-  attachResume?: boolean;
-  resumePath?: string | null;
+  attachments?: UnipileAttachment[];
 };
 
 export type UnipileSendResult = { emailId: string; threadId: string };

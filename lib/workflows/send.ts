@@ -1,5 +1,7 @@
 import { one, exec } from "@/lib/db/client";
 import { unipile } from "@/lib/providers/unipile";
+import type { UnipileAttachment } from "@/lib/providers/types";
+import { readUserFile } from "@/lib/storage/files";
 import { emailBodyToHtml } from "@/lib/sending/format";
 
 /**
@@ -33,6 +35,14 @@ export async function runSend(matchId: string): Promise<{ sent: boolean; reason?
     [match.user_id],
   );
 
+  // Pull the resume bytes from shared storage (S3) so we can attach them. If the
+  // user opted in but the file can't be read, we still send - just without it.
+  const attachments: UnipileAttachment[] = [];
+  if (profile?.attach_resume && profile.resume_path) {
+    const file = await readUserFile(profile.resume_path);
+    if (file) attachments.push({ filename: file.filename, contentType: file.contentType, content: file.bytes });
+  }
+
   try {
     const result = await unipile().sendEmail(match.user_id, {
       accountId: account.unipile_account_id,
@@ -40,8 +50,7 @@ export async function runSend(matchId: string): Promise<{ sent: boolean; reason?
       subject: match.draft_subject,
       html: emailBodyToHtml(match.draft_body),
       plainText: match.draft_body,
-      attachResume: profile?.attach_resume ?? false,
-      resumePath: profile?.resume_path ?? null,
+      ...(attachments.length ? { attachments } : {}),
     });
 
     await exec(

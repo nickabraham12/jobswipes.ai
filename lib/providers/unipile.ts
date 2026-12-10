@@ -81,18 +81,39 @@ class RealUnipile implements Unipile {
   }
 
   async sendEmail(userId: string, input: UnipileSendInput): Promise<UnipileSendResult> {
+    const url = `${unipileBase()}/${encodeURIComponent(input.accountId)}/emails/send`;
+    const hasAttachments = !!input.attachments && input.attachments.length > 0;
+
     const out = await withBackoff(async () => {
-      const res = await fetch(`${unipileBase()}/${encodeURIComponent(input.accountId)}/emails/send`, {
-        method: "POST",
-        headers: { "X-API-KEY": unipileKey(), "content-type": "application/json" },
-        body: JSON.stringify({
-          to: [{ email: input.to.email, display_name: input.to.name }],
-          subject: input.subject,
-          html: input.html,
-          plain_text: input.plainText,
-          ...(input.replyToProviderId ? { reply_to_provider_id: input.replyToProviderId } : {}),
-        }),
-      });
+      let res: Response;
+      if (hasAttachments) {
+        // With files, Unipile v2 takes multipart/form-data (the JSON/base64 path
+        // caps the whole body at 1 MiB). Let fetch set the multipart boundary -
+        // do NOT set content-type manually here.
+        const form = new FormData();
+        form.append("to[0][email]", input.to.email);
+        form.append("to[0][display_name]", input.to.name);
+        form.append("subject", input.subject);
+        form.append("html", input.html);
+        form.append("plain_text", input.plainText);
+        if (input.replyToProviderId) form.append("reply_to_provider_id", input.replyToProviderId);
+        input.attachments!.forEach((a, i) => {
+          form.append(`attachments[${i}]`, new Blob([new Uint8Array(a.content)], { type: a.contentType }), a.filename);
+        });
+        res = await fetch(url, { method: "POST", headers: { "X-API-KEY": unipileKey() }, body: form });
+      } else {
+        res = await fetch(url, {
+          method: "POST",
+          headers: { "X-API-KEY": unipileKey(), "content-type": "application/json" },
+          body: JSON.stringify({
+            to: [{ email: input.to.email, display_name: input.to.name }],
+            subject: input.subject,
+            html: input.html,
+            plain_text: input.plainText,
+            ...(input.replyToProviderId ? { reply_to_provider_id: input.replyToProviderId } : {}),
+          }),
+        });
+      }
       if (!res.ok) throw new HttpError(res.status, `unipile send ${res.status}: ${await res.text()}`);
       return (await res.json()) as { id?: string; message_id?: string };
     });
