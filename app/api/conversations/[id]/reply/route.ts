@@ -2,6 +2,7 @@ import { z } from "zod";
 import { one, exec } from "@/lib/db/client";
 import { json, error, withUser } from "@/lib/http";
 import { unipile } from "@/lib/providers/unipile";
+import { emailBodyToHtml } from "@/lib/sending/format";
 
 const Body = z.object({ body: z.string().min(1) });
 
@@ -36,7 +37,7 @@ export const POST = withUser(async (user, req, ctx) => {
     accountId: account.unipile_account_id,
     to: { name: convo.contact_name, email: convo.contact_email },
     subject: `re: ${lastInbound?.subject ?? ""}`.trim(),
-    html: body.replace(/\n/g, "<br/>"),
+    html: emailBodyToHtml(body),
     plainText: body,
     replyToProviderId: lastInbound?.unipile_email_id ?? undefined,
   });

@@ -1,18 +1,6 @@
 import { one, exec } from "@/lib/db/client";
 import { unipile } from "@/lib/providers/unipile";
-
-function toHtml(body: string): string {
-  // Preserve the writer's line breaks exactly (blank line => paragraph gap),
-  // wrapped in a readable sans-serif block so Gmail/Outlook render it cleanly.
-  const inner = escapeHtml(body.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n"))
-    .split("\n")
-    .map((line) => (line.trim() === "" ? "<br>" : line))
-    .join("<br>\n");
-  return `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;color:#1a1a1a">${inner}</div>`;
-}
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
+import { emailBodyToHtml } from "@/lib/sending/format";
 
 /**
  * Backend workflow 3b: deliver one queued send through Unipile, then record the
@@ -50,7 +38,7 @@ export async function runSend(matchId: string): Promise<{ sent: boolean; reason?
       accountId: account.unipile_account_id,
       to: { name: match.contact_name, email: match.contact_email },
       subject: match.draft_subject,
-      html: toHtml(match.draft_body),
+      html: emailBodyToHtml(match.draft_body),
       plainText: match.draft_body,
       attachResume: profile?.attach_resume ?? false,
       resumePath: profile?.resume_path ?? null,
