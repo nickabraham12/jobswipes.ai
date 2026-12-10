@@ -71,14 +71,22 @@ export default function DeckPage({ params }: { params: Promise<{ id: string }> }
   }
   async function send() {
     if (!card || busy) return;
+    const matchId = card.id;
     setBusy(true);
     setErr(null);
     try {
       await saveDraft();
-      await postJson(`/api/matches/${card.id}/send`, { subject, body });
+      await postJson(`/api/matches/${matchId}/send`, { subject, body });
+      // The actual delivery runs on the worker (Unipile). Confirm it really
+      // left before we drop the card, so a send can never vanish silently.
+      const outcome = await confirmSend(matchId);
+      if (outcome.state === "failed") {
+        setErr(friendlySendError(outcome.reason ?? ""));
+        return; // keep the card so the user can retry after fixing their inbox
+      }
       setI((n) => n + 1);
     } catch (e) {
-      setErr((e as Error).message);
+      setErr(friendlySendError((e as Error).message));
     } finally {
       setBusy(false);
     }
@@ -310,6 +318,37 @@ export default function DeckPage({ params }: { params: Promise<{ id: string }> }
       )}
     </div>
   );
+}
+
+/**
+ * Poll a queued send until the worker records the outcome. Delivery failures
+ * (e.g. a disconnected inbox) come back near-instantly, so a few short polls
+ * catch them; if it's still in flight we advance optimistically.
+ */
+async function confirmSend(matchId: string): Promise<{ state: string; reason?: string }> {
+  for (let n = 0; n < 8; n++) {
+    await new Promise((r) => setTimeout(r, 600));
+    try {
+      const { match } = await api<{ match: { state: string; fail_reason: string | null } }>(`/api/matches/${matchId}`);
+      if (match.state === "sent") return { state: "sent" };
+      if (match.state === "failed") return { state: "failed", reason: match.fail_reason ?? "" };
+    } catch {
+      // transient fetch error - keep polling
+    }
+  }
+  return { state: "queued" };
+}
+
+/** Turn a raw send/provider error into something a job seeker can act on. */
+function friendlySendError(msg: string): string {
+  if (/inactive_subscription|invalid_authorization|unauthorized|\b401\b|\b403\b/i.test(msg)) {
+    return "Your connected inbox is temporarily unavailable, so this email wasn't sent. Reconnect your email in Settings, then try again.";
+  }
+  if (/inbox not connected/i.test(msg)) return "Connect your email inbox in Settings before sending.";
+  if (/daily send limit/i.test(msg)) return "You've hit today's send limit. Back tomorrow.";
+  if (/already sent/i.test(msg)) return "You've already emailed this contact.";
+  if (/not ready/i.test(msg)) return "This card isn't ready to send yet.";
+  return msg || "Couldn't send this email. Please try again.";
 }
 
 function DocIcon({ size = 16 }: { size?: number }) {
