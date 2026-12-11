@@ -1,0 +1,48 @@
+name: Deploy
+
+# Manual deploy: build one image, push to ECR as :<sha> and :latest, then
+# register a new task-definition revision per service and update it.
+# Requires repo variables (AWS_REGION, ECR_REPOSITORY, ECS_CLUSTER,
+# ECS_WEB_SERVICE, ECS_WORKER_SERVICE) and OIDC role (AWS_DEPLOY_ROLE_ARN).
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Image tag (defaults to git short sha)
+        required: false
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve tag
+        id: tag
+        run: echo "tag=${{ github.event.inputs.tag || github.sha }}" >> "$GITHUB_OUTPUT"
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: ecr
+
+      - name: Build and push
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          REPO: ${{ vars.ECR_REPOSITORY }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          docker build -t "$REGISTRY/$REPO:$TAG" -t "$REGISTRY/$REPO:latest" .
+          docker push "$REGISTRY/$REPO:$TAG"
+          docker push "$REGISTRY/$REPO:latest"
+
+      # NOTE: Task-definition registration + update-service steps are wired
+      # during the contest window once the ECS services exist. Prod pins the
+      # SHA tag (not :latest). See DEPLOYMENT.md.

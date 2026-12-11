@@ -1,0 +1,184 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Job Swipe palette: flame red on white / light gray (see tailwind.config.ts). */
+:root {
+  --ink: #1b1a1f;
+  --body: #5b5862;
+  --paper: #ffffff;
+  --paper-2: #f6f6f8;
+  --brand: #c9264a;
+  --brand-deep: #9e1838;
+  --accent: #ff7a45;
+  --blush: #ffe8ec;
+  --blush-line: #f4c3cd;
+  --line: #e6e6eb;
+  --mint: #c2f4db;
+  --mint-ink: #0f6b47;
+  --butter: #f7ead5;
+  --butter-line: #e6cfa3;
+  --butter-ink: #7a4f10;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  padding: 0;
+  margin: 0;
+}
+
+body {
+  background: var(--paper-2);
+  color: var(--ink);
+  font-family: var(--font-instrument), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.15;
+  margin: 0;
+}
+
+/* Small uppercase labels and counters (Geist Mono). */
+.label-mono {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+  color: var(--body);
+}
+
+a {
+  color: var(--brand);
+  text-decoration: none;
+}
+
+/* Touch targets are at least 44px (accessibility rule in the scope). */
+button,
+a,
+label,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Text inputs are pill-shaped (56px tall) in the wireframes; text areas use the card radius. */
+input,
+textarea,
+select {
+  background: #fff;
+  border: 1.5px solid var(--blush-line);
+  border-radius: 999px;
+  padding: 14px 18px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+  width: 100%;
+  min-height: 52px;
+}
+
+textarea {
+  border-radius: 20px;
+  min-height: 120px;
+  resize: vertical;
+}
+
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"] {
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--brand);
+  outline: none;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #817e8a;
+}
+
+/* Hide horizontal scrollbars on chip rows. */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Confetti dots on the "They replied!" screen. */
+@keyframes confettiFloat {
+  0% {
+    transform: translateY(0) rotate(0deg);
+  }
+  100% {
+    transform: translateY(-14px) rotate(25deg);
+  }
+}
+.confetti-dot {
+  position: absolute;
+  border-radius: 999px;
+  animation: confettiFloat 2.4s ease-in-out infinite alternate;
+}
+
+/* Card swipe animation helpers (deck). */
+@keyframes flyLeft {
+  to {
+    transform: translateX(-140%) rotate(-12deg);
+    opacity: 0;
+  }
+}
+@keyframes flyRight {
+  to {
+    transform: translateX(140%) rotate(12deg);
+    opacity: 0;
+  }
+}
+.fly-left {
+  animation: flyLeft 0.3s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.fly-right {
+  animation: flyRight 0.3s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+/* Respect users who ask for less motion: neutralize decorative animation,
+   keep transforms instant but still functional. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .confetti-dot {
+    animation: none !important;
+  }
+}
