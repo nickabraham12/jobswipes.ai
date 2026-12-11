@@ -25,6 +25,9 @@ ENV NODE_ENV=production
 # RDS enforces TLS (rds.force_ssl=1). Trust the Amazon RDS global CA bundle so
 # verified SSL connections work for both the app and the schema runner.
 ADD https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /app/rds-global-bundle.pem
+# ADD of a remote file lands as mode 0600 (root-only); make it world-readable so
+# the non-root `node` user can load it via NODE_EXTRA_CA_CERTS.
+RUN chmod 0644 /app/rds-global-bundle.pem
 ENV NODE_EXTRA_CA_CERTS=/app/rds-global-bundle.pem
 ENV DATABASE_SSL=true
 # Next standalone server + static assets.
