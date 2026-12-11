@@ -35,6 +35,11 @@ COPY --from=build /app/public ./public
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/db ./db
 
+# Drop root: the node:22 image ships a non-root `node` user (uid 1000). All
+# copied files are world-readable, and the app writes nothing to disk in prod
+# (uploads go to S3), so the runtime needs no write access.
+USER node
+
 EXPOSE 3000
 # Default command is the web server; the worker service overrides it with
 # `node dist/worker.cjs` in its ECS task definition.

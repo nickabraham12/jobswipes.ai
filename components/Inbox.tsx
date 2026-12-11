@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, postJson, patchJson } from "@/lib/client/api";
 import { Skeleton, StatusPill, Avatar, PillButton } from "@/components/ui";
 import { SendIcon } from "@/components/AuthForm";
+import { safeExternalUrl } from "@/lib/safe-url";
 
 type Convo = {
   id: string;
@@ -259,9 +260,9 @@ export function Thread({ id, embedded }: { id: string; embedded?: boolean }) {
             {convo.contact_title} · {convo.company_name}
           </div>
         </div>
-        {convo.contact_linkedin_url ? (
+        {safeExternalUrl(convo.contact_linkedin_url) ? (
           <a
-            href={convo.contact_linkedin_url}
+            href={safeExternalUrl(convo.contact_linkedin_url)}
             target="_blank"
             rel="noreferrer"
             aria-label="LinkedIn profile"

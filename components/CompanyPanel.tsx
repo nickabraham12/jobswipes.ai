@@ -1,6 +1,7 @@
 "use client";
 
 import { Avatar, StatTile, TagPill } from "@/components/ui";
+import { safeExternalUrl } from "@/lib/safe-url";
 
 /** One deck card as returned by /api/campaigns/[id]/deck and /api/matches/[id]. */
 export type DeckCard = {
@@ -103,10 +104,10 @@ export function WhyNowList({ card, size = "sm" }: { card: DeckCard; size?: "sm" 
           </TagPill>
           <span className="min-w-0">
             {w.text}
-            {w.href ? (
+            {safeExternalUrl(w.href) ? (
               <>
                 {" · "}
-                <a href={w.href} target="_blank" rel="noreferrer" className="underline">
+                <a href={safeExternalUrl(w.href)} target="_blank" rel="noreferrer" className="underline">
                   View post
                 </a>
               </>

@@ -24,6 +24,24 @@ resource "aws_s3_bucket_public_access_block" "files" {
   restrict_public_buckets = true
 }
 
+# Reject any non-TLS access to the bucket (defense in depth; a Deny policy is
+# allowed even with block_public_policy on).
+resource "aws_s3_bucket_policy" "files_tls_only" {
+  bucket = aws_s3_bucket.files.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "DenyInsecureTransport"
+      Effect    = "Deny"
+      Principal = "*"
+      Action    = "s3:*"
+      Resource  = [aws_s3_bucket.files.arn, "${aws_s3_bucket.files.arn}/*"]
+      Condition = { Bool = { "aws:SecureTransport" = "false" } }
+    }]
+  })
+  depends_on = [aws_s3_bucket_public_access_block.files]
+}
+
 # --- RDS Postgres (private subnets) ----------------------------------------
 resource "aws_db_subnet_group" "main" {
   name       = "${local.name}-db"
@@ -45,11 +63,13 @@ resource "aws_db_instance" "main" {
   username                = var.db_username
   password                = random_password.db.result
   db_subnet_group_name    = aws_db_subnet_group.main.name
-  vpc_security_group_ids  = [aws_security_group.rds.id]
-  skip_final_snapshot     = true
-  backup_retention_period = 7
-  storage_encrypted       = true
-  publicly_accessible     = false
+  vpc_security_group_ids    = [aws_security_group.rds.id]
+  skip_final_snapshot       = false
+  final_snapshot_identifier = "${local.name}-db-final"
+  deletion_protection       = true
+  backup_retention_period   = 7
+  storage_encrypted         = true
+  publicly_accessible       = false
 }
 
 # --- Cognito (email + Google + Microsoft) ----------------------------------
@@ -132,6 +152,17 @@ resource "aws_secretsmanager_secret_version" "app" {
   lifecycle {
     ignore_changes = [secret_string]
   }
+}
+
+# Cognito app-client secret, kept in Secrets Manager rather than inlined into
+# the ECS task definition as a plaintext environment variable.
+resource "aws_secretsmanager_secret" "cognito_client_secret" {
+  name = "${local.name}/cognito-client-secret"
+}
+
+resource "aws_secretsmanager_secret_version" "cognito_client_secret" {
+  secret_id     = aws_secretsmanager_secret.cognito_client_secret.id
+  secret_string = aws_cognito_user_pool_client.web.client_secret
 }
 
 resource "aws_secretsmanager_secret" "database_url" {

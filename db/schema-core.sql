@@ -46,6 +46,11 @@ create table if not exists email_accounts (
   created_at         timestamptz not null default now()
 );
 create index if not exists email_accounts_user_idx on email_accounts(user_id);
+-- A Unipile account belongs to exactly one user (prevents inbox-takeover by
+-- attaching a victim's account_id to another user). Partial: ignores NULLs.
+create unique index if not exists email_accounts_unipile_uq
+  on email_accounts(unipile_account_id)
+  where unipile_account_id is not null;
 
 -- Short-lived state tying a Unipile hosted-auth link back to a user.
 create table if not exists oauth_states (

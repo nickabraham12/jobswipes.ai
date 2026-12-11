@@ -30,6 +30,7 @@ locals {
     { name = "UNIPILE_API_KEY", valueFrom = "${aws_secretsmanager_secret.app.arn}:UNIPILE_API_KEY::" },
     { name = "UNIPILE_DSN", valueFrom = "${aws_secretsmanager_secret.app.arn}:UNIPILE_DSN::" },
     { name = "UNIPILE_WEBHOOK_SECRET", valueFrom = "${aws_secretsmanager_secret.app.arn}:UNIPILE_WEBHOOK_SECRET::" },
+    { name = "COGNITO_CLIENT_SECRET", valueFrom = aws_secretsmanager_secret.cognito_client_secret.arn },
   ]
 
   base_env = [
@@ -39,7 +40,6 @@ locals {
     { name = "S3_BUCKET", value = aws_s3_bucket.files.bucket },
     { name = "COGNITO_USER_POOL_ID", value = aws_cognito_user_pool.main.id },
     { name = "COGNITO_CLIENT_ID", value = aws_cognito_user_pool_client.web.id },
-    { name = "COGNITO_CLIENT_SECRET", value = aws_cognito_user_pool_client.web.client_secret },
     { name = "COGNITO_ISSUER", value = "https://cognito-idp.${var.region}.amazonaws.com/${aws_cognito_user_pool.main.id}" },
     { name = "COGNITO_DOMAIN", value = "https://${aws_cognito_user_pool_domain.main.domain}.auth.${var.region}.amazoncognito.com" },
     { name = "GOOGLE_SSO_ENABLED", value = var.google_client_id != "" ? "true" : "false" },

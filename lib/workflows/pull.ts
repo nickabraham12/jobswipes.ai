@@ -231,6 +231,13 @@ export async function runCampaignPull(campaignId: string): Promise<{ ready: numb
     const picked = await pickContact(campaign.user_id, job, company, campaign.role);
     if (!picked) continue;
 
+    // Skip addresses already known to bounce (global list). Saves a verifier
+    // call and avoids re-surfacing a contact that previously hard-bounced.
+    if (picked.contact.email) {
+      const bounced = await one(`select 1 from bad_emails where email = $1`, [picked.contact.email.toLowerCase()]);
+      if (bounced) continue;
+    }
+
     const emailStatus = picked.contact.email
       ? await verifier.check(campaign.user_id, picked.contact.email)
       : "unknown";

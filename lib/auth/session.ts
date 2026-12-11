@@ -25,6 +25,13 @@ const resolve = cache(async (): Promise<User> => {
   const jar = await cookies();
   const config = cognitoConfig();
 
+  // Fail closed in production: never trust the unsigned dev cookie there. If
+  // real Cognito auth isn't configured in a production deploy, refuse rather
+  // than silently falling back to a forgeable dev session (account takeover).
+  if (process.env.NODE_ENV === "production" && (!config || USE_MOCKS)) {
+    throw new NotAuthenticated("Authentication is not configured");
+  }
+
   if (config && !USE_MOCKS) {
     const token = jar.get(SESSION_COOKIE)?.value;
     if (!token) throw new NotAuthenticated();

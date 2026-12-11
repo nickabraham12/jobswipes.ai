@@ -12,7 +12,8 @@ const FILTERS: Record<string, string> = {
 export const GET = withUser(async (user, req) => {
   const url = new URL(req.url);
   const filter = url.searchParams.get("filter") ?? "all";
-  const where = FILTERS[filter] ?? "true";
+  // Object.hasOwn guards against prototype keys (e.g. ?filter=toString).
+  const where = Object.hasOwn(FILTERS, filter) ? FILTERS[filter] : "true";
 
   const rows = await many(
     `select c.id, c.status, c.unread, c.last_message_at,

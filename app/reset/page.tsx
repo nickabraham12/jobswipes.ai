@@ -14,6 +14,31 @@ export default function ResetPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setErr(null);
+    try {
+      const res = await fetch("/api/auth/reset", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        setErr(body.error ?? "Could not send a reset code.");
+        return;
+      }
+      setSent(true);
+    } catch {
+      setErr("Could not send a reset code.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <main className="min-h-screen bg-paper">
@@ -27,18 +52,13 @@ export default function ResetPage() {
             </PillButton>
           </>
         ) : (
-          <form
-            className="mt-4 flex flex-col gap-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setSent(true);
-            }}
-          >
+          <form className="mt-4 flex flex-col gap-4" onSubmit={submit}>
             <Field label="Email" hint="Google or Microsoft users should use that button on the login page instead.">
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" required />
             </Field>
-            <PillButton type="submit" full size="lg">
-              Send code
+            {err ? <p className="text-[13px] text-red-600">{err}</p> : null}
+            <PillButton type="submit" full size="lg" disabled={busy}>
+              {busy ? "Sending…" : "Send code"}
             </PillButton>
           </form>
         )}

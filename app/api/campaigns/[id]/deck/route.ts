@@ -13,7 +13,8 @@ export const GET = withUser(async (user, req, ctx) => {
   if (!campaign) return error(404, "not found");
 
   const url = new URL(req.url);
-  const offset = Number(url.searchParams.get("offset") ?? 0);
+  const rawOffset = Number(url.searchParams.get("offset") ?? 0);
+  const offset = Math.max(0, Math.floor(Number.isFinite(rawOffset) ? rawOffset : 0));
 
   const cards = await many(
     `select m.id, m.contact_name, m.contact_title, m.contact_rule, m.email_status, m.contact_linkedin_url,

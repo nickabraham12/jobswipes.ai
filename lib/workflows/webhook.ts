@@ -76,23 +76,33 @@ export async function processInbound(event: InboundEmail): Promise<void> {
 async function findConversation(
   event: InboundEmail,
 ): Promise<{ id: string; match_id: string; user_id: string } | null> {
-  // Match by thread id first.
+  // Resolve which user owns the inbox this event arrived on, and scope every
+  // lookup to them. Without this, a thread/contact match could cross tenants
+  // and drop one user's private inbound mail into another user's inbox.
+  const owner = await one<{ user_id: string }>(
+    `select user_id from email_accounts where unipile_account_id = $1`,
+    [event.accountId],
+  );
+  if (!owner) return null;
+  const userId = owner.user_id;
+
+  // Match by thread id first (scoped to the receiving user).
   if (event.threadId) {
     const byThread = await one<{ id: string; match_id: string; user_id: string }>(
       `select c.id, c.match_id, c.user_id from conversations c
        join messages m on m.match_id = c.match_id
-       where m.thread_id = $1 limit 1`,
-      [event.threadId],
+       where m.thread_id = $1 and c.user_id = $2 limit 1`,
+      [event.threadId, userId],
     );
     if (byThread) return byThread;
   }
-  // Then by sender email against sent contacts.
+  // Then by sender email against this user's sent contacts.
   if (event.fromEmail) {
     const byContact = await one<{ id: string; match_id: string; user_id: string }>(
       `select c.id, c.match_id, c.user_id from conversations c
        join matches mt on mt.id = c.match_id
-       where lower(mt.contact_email) = lower($1) order by c.last_message_at desc limit 1`,
-      [event.fromEmail],
+       where lower(mt.contact_email) = lower($1) and c.user_id = $2 order by c.last_message_at desc limit 1`,
+      [event.fromEmail, userId],
     );
     if (byContact) return byContact;
   }

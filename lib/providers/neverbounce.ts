@@ -25,8 +25,13 @@ class RealNeverBounce implements EmailVerifier {
     const key = process.env.NEVERBOUNCE_API_KEY;
     if (!key) throw new Error("NEVERBOUNCE_API_KEY not set.");
     const result = await withBackoff(async () => {
-      const url = `https://api.neverbounce.com/v4/single/check?key=${key}&email=${encodeURIComponent(email)}`;
-      const res = await fetch(url);
+      // POST form body keeps the API key out of the request URL / query string
+      // (which can leak via logs and proxies).
+      const res = await fetch("https://api.neverbounce.com/v4/single/check", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ key, email }).toString(),
+      });
       if (!res.ok) throw new HttpError(res.status, `neverbounce ${res.status}`);
       return (await res.json()) as { result: string };
     });

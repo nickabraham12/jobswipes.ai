@@ -23,7 +23,12 @@ jobs:
 
       - name: Resolve tag
         id: tag
-        run: echo "tag=${{ github.event.inputs.tag || github.sha }}" >> "$GITHUB_OUTPUT"
+        # Pass inputs through env (never interpolate ${{ }} into the shell) to
+        # avoid GitHub Actions expression/script injection.
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+          SHA: ${{ github.sha }}
+        run: echo "tag=${INPUT_TAG:-$SHA}" >> "$GITHUB_OUTPUT"
 
       - uses: aws-actions/configure-aws-credentials@v4
         with:

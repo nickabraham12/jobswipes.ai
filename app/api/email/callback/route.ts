@@ -25,11 +25,8 @@ export async function GET(req: Request) {
     return NextResponse.redirect(`${base}/onboarding/email?error=1`);
   }
 
-  // v2 doesn't pass the email in the redirect; fetch it from the account.
-  const acct = await getUnipileAccount(accountId);
-  if (acct?.email) emailAddr = acct.email;
-  if (acct?.provider) provider = acct.provider.toUpperCase();
-
+  // Validate the state token BEFORE making any Unipile call, so this callback
+  // is bound to the user who actually initiated the connect.
   const row = await one<{ user_id: string; reconnect: boolean; expires_at: string }>(
     `select user_id, reconnect, expires_at from oauth_states where state = $1`,
     [state],
@@ -38,6 +35,24 @@ export async function GET(req: Request) {
     return NextResponse.redirect(`${base}/onboarding/email?error=expired`);
   }
   await exec(`delete from oauth_states where state = $1`, [state]);
+
+  // One Unipile account belongs to exactly one user. If this account_id is
+  // already linked to someone else, refuse - this is the forged-account_id
+  // inbox-takeover path (attacker supplies a victim's account_id in the
+  // redirect with their own valid state).
+  const existingOwner = await one<{ user_id: string }>(
+    `select user_id from email_accounts where unipile_account_id = $1`,
+    [accountId],
+  );
+  if (existingOwner && existingOwner.user_id !== row.user_id) {
+    return NextResponse.redirect(`${base}/onboarding/email?error=1`);
+  }
+
+  // Now safe to fetch account metadata. v2 doesn't pass the email in the
+  // redirect, so fetch it from the account.
+  const acct = await getUnipileAccount(accountId);
+  if (acct?.email) emailAddr = acct.email;
+  if (acct?.provider) provider = acct.provider.toUpperCase();
 
   if (row.reconnect) {
     await exec(

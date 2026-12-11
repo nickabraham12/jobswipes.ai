@@ -27,7 +27,11 @@ resource "aws_iam_role_policy" "execution_secrets" {
     Statement = [{
       Effect   = "Allow"
       Action   = ["secretsmanager:GetSecretValue"]
-      Resource = [aws_secretsmanager_secret.app.arn, aws_secretsmanager_secret.database_url.arn]
+      Resource = [
+        aws_secretsmanager_secret.app.arn,
+        aws_secretsmanager_secret.database_url.arn,
+        aws_secretsmanager_secret.cognito_client_secret.arn,
+      ]
     }]
   })
 }
@@ -47,6 +51,20 @@ resource "aws_iam_role_policy" "task_s3" {
       Effect   = "Allow"
       Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
       Resource = ["${aws_s3_bucket.files.arn}/*"]
+    }]
+  })
+}
+
+# Account deletion removes the user from the Cognito pool.
+resource "aws_iam_role_policy" "task_cognito" {
+  name = "${local.name}-task-cognito"
+  role = aws_iam_role.task.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["cognito-idp:AdminDeleteUser"]
+      Resource = [aws_cognito_user_pool.main.arn]
     }]
   })
 }

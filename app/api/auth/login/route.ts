@@ -5,6 +5,7 @@ import {
   cognitoSignIn,
   DEV_USER_COOKIE,
   SESSION_COOKIE,
+  sessionCookieOptions,
   verifyIdToken,
 } from "@/lib/auth/cognito";
 import { ensureUser } from "@/lib/auth/user";
@@ -30,12 +31,7 @@ export async function POST(req: Request) {
       const claims = await verifyIdToken(config, idToken);
       await ensureUser(claims.email ?? email, claims.name, claims.sub);
       const res = json({ ok: true });
-      res.cookies.set(SESSION_COOKIE, idToken, {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        maxAge: 60 * 60,
-      });
+      res.cookies.set(SESSION_COOKIE, idToken, sessionCookieOptions());
       return res;
     } catch (err) {
       if (err instanceof AuthError && err.code === "UserNotConfirmedException") {

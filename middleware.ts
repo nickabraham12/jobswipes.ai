@@ -6,7 +6,14 @@ import { NextResponse, type NextRequest } from "next/server";
  * Middleware here just sends the bare root to the app.
  */
 export function middleware(req: NextRequest) {
-  if (req.nextUrl.pathname === "/") {
+  const { pathname } = req.nextUrl;
+
+  // The mock provider-consent screen must not exist outside mock mode.
+  if (pathname === "/onboarding/email/mock-consent" && process.env.USE_MOCKS === "false") {
+    return new NextResponse("Not found", { status: 404 });
+  }
+
+  if (pathname === "/") {
     const url = req.nextUrl.clone();
     url.pathname = "/campaigns";
     return NextResponse.redirect(url);
@@ -15,5 +22,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/"],
+  matcher: ["/", "/onboarding/email/mock-consent"],
 };

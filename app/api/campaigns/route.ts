@@ -1,8 +1,11 @@
 import { z } from "zod";
 import { many, one } from "@/lib/db/client";
 import { campaignStats } from "@/lib/campaigns/stats";
-import { json, withUser } from "@/lib/http";
+import { error, json, withUser } from "@/lib/http";
 import { dispatchPull } from "@/lib/jobs/dispatch";
+
+/** Per-user cap on active campaigns, to bound third-party API spend. */
+const MAX_ACTIVE_CAMPAIGNS = 25;
 
 type CampaignRow = {
   id: string;
@@ -45,6 +48,15 @@ const Create = z.object({
 /** Create a campaign and start the first pull. */
 export const POST = withUser(async (user, req) => {
   const body = Create.parse(await req.json());
+
+  const active = await one<{ n: number }>(
+    `select count(*)::int as n from campaigns where user_id = $1 and status = 'active'`,
+    [user.id],
+  );
+  if ((active?.n ?? 0) >= MAX_ACTIVE_CAMPAIGNS) {
+    return error(429, `You've reached the maximum of ${MAX_ACTIVE_CAMPAIGNS} active campaigns.`);
+  }
+
   const row = await one<{ id: string }>(
     `insert into campaigns (user_id, role, location, industry, posted_window, company_sizes, require_recent_funding, require_headcount_growth, status, next_pull_at)
      values ($1,$2,$3,$4,$5,$6,$7,$8,'active', now() + interval '7 days') returning id`,

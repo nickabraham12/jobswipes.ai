@@ -206,7 +206,13 @@ export function unipile(): Unipile {
  */
 export function verifyUnipileSecret(provided: string | null): boolean {
   const secret = process.env.UNIPILE_WEBHOOK_SECRET;
-  if (USE_MOCKS || !secret) return true;
+  if (USE_MOCKS) return true;
+  // Fail closed in real mode: a missing secret is a misconfiguration, not a
+  // reason to accept unauthenticated webhooks (forged replies / disconnects).
+  if (!secret) {
+    console.error("UNIPILE_WEBHOOK_SECRET is not set - rejecting webhook (fail closed)");
+    return false;
+  }
   if (!provided) return false;
   try {
     return crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(secret));

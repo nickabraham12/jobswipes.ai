@@ -27,8 +27,9 @@ export function withUser(
       if (err instanceof ZodError) {
         return NextResponse.json({ error: "Invalid request", issues: err.issues }, { status: 400 });
       }
+      // Log the detail server-side, but never leak internal/DB errors to clients.
       console.error(err);
-      return error(500, (err as Error).message ?? "Internal error");
+      return error(500, "Internal server error");
     }
   };
 }

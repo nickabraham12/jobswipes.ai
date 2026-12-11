@@ -8,6 +8,7 @@ import { SwipeCard } from "@/components/SwipeCard";
 import { PillButton, PillLink, Spinner, Skeleton, CircleButton, Avatar, TagPill, KeyCap } from "@/components/ui";
 import { SendIcon } from "@/components/AuthForm";
 import { CompanyPanel, OrgPanel, RULE_LABEL, postedAgo, type DeckCard } from "@/components/CompanyPanel";
+import { safeExternalUrl } from "@/lib/safe-url";
 
 type DeckStats = { jobsFound: number; decisionMakers: number; readyCount: number };
 type CampaignMeta = { role: string; location: string | null; industry: string | null };
@@ -172,10 +173,10 @@ export default function DeckPage({ params }: { params: Promise<{ id: string }> }
                 <p className="mt-1 text-[15px] text-body md:text-[13px]">
                   Job posted {postedAgo(card.posted_at)}
                   {card.last_funding?.round ? ` · Raised ${card.last_funding.round}` : ""}
-                  {card.job_url ? (
+                  {safeExternalUrl(card.job_url) ? (
                     <span className="hidden md:inline">
                       {" · "}
-                      <a href={card.job_url} target="_blank" rel="noreferrer" className="underline">
+                      <a href={safeExternalUrl(card.job_url)} target="_blank" rel="noreferrer" className="underline">
                         View job post
                       </a>
                     </span>
@@ -205,8 +206,8 @@ export default function DeckPage({ params }: { params: Promise<{ id: string }> }
                         Email verified
                       </TagPill>
                     ) : null}
-                    {card.contact_linkedin_url ? (
-                      <a href={card.contact_linkedin_url} target="_blank" rel="noreferrer">
+                    {safeExternalUrl(card.contact_linkedin_url) ? (
+                      <a href={safeExternalUrl(card.contact_linkedin_url)} target="_blank" rel="noreferrer">
                         <TagPill tone="outline" className="!py-1.5 !text-[13px]">
                           LinkedIn
                         </TagPill>

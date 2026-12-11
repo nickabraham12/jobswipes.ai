@@ -44,14 +44,20 @@ async function main() {
   });
 
   // 7-day re-pull scheduler: every minute, enqueue campaigns whose next pull is
-  // due. onlyNewJobs on the scraper means repeat pulls don't rebill.
+  // due. We *atomically claim* due campaigns by pushing next_pull_at forward as
+  // we select them, so a long-running or failing pull can't be re-enqueued every
+  // minute (runaway third-party API spend). A successful runCampaignPull resets
+  // next_pull_at to +7 days; a failed one simply retries after this 15-min lock.
+  // singletonKey=campaignId also dedupes any concurrent enqueue of the same job.
   setInterval(async () => {
     try {
       const due = await many<{ id: string }>(
-        `select id from campaigns where status = 'active' and next_pull_at is not null and next_pull_at <= now()`,
+        `update campaigns set next_pull_at = now() + interval '15 minutes'
+         where status = 'active' and next_pull_at is not null and next_pull_at <= now()
+         returning id`,
       );
       for (const c of due) {
-        await boss.send(QUEUE.pull, { campaignId: c.id });
+        await boss.send(QUEUE.pull, { campaignId: c.id }, { singletonKey: c.id });
       }
     } catch (err) {
       console.error("[scheduler] scan failed", err);

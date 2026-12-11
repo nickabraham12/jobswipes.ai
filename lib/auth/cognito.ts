@@ -1,10 +1,13 @@
 import "server-only";
 
-import { createHmac } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import {
+  AdminDeleteUserCommand,
   CognitoIdentityProviderClient,
+  ConfirmForgotPasswordCommand,
   ConfirmSignUpCommand,
+  ForgotPasswordCommand,
   InitiateAuthCommand,
   ResendConfirmationCodeCommand,
   SignUpCommand,
@@ -12,6 +15,46 @@ import {
 
 export const SESSION_COOKIE = "js_session";
 export const DEV_USER_COOKIE = "js_dev_email";
+export const OAUTH_STATE_COOKIE = "js_oauth_state";
+export const OAUTH_VERIFIER_COOKIE = "js_oauth_verifier";
+export const SESSION_MAX_AGE = 60 * 60;
+
+/**
+ * Cookie options for the session token. `secure` is on in production so the
+ * id token is never sent over plaintext HTTP.
+ */
+export function sessionCookieOptions() {
+  return {
+    httpOnly: true as const,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: SESSION_MAX_AGE,
+  };
+}
+
+/** Short-lived cookie options for the OAuth state + PKCE verifier. */
+export function oauthTempCookieOptions() {
+  return {
+    httpOnly: true as const,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 600,
+  };
+}
+
+/** Random, URL-safe OAuth `state` value for CSRF protection. */
+export function randomState(): string {
+  return randomBytes(16).toString("base64url");
+}
+
+/** Generate a PKCE verifier + S256 challenge pair. */
+export function createPkcePair(): { verifier: string; challenge: string } {
+  const verifier = randomBytes(32).toString("base64url");
+  const challenge = createHash("sha256").update(verifier).digest("base64url");
+  return { verifier, challenge };
+}
 
 export type CognitoConfig = {
   issuer: string;
@@ -41,7 +84,11 @@ export function googleSsoEnabled(): boolean {
 }
 
 /** Build the Hosted UI authorize URL for a federated identity provider. */
-export function hostedUiAuthorizeUrl(provider: string, redirectUri: string): string | null {
+export function hostedUiAuthorizeUrl(
+  provider: string,
+  redirectUri: string,
+  opts?: { state?: string; codeChallenge?: string },
+): string | null {
   const cfg = hostedUiConfig();
   if (!cfg) return null;
   const params = new URLSearchParams({
@@ -51,11 +98,20 @@ export function hostedUiAuthorizeUrl(provider: string, redirectUri: string): str
     scope: "openid email profile",
     identity_provider: provider,
   });
+  if (opts?.state) params.set("state", opts.state);
+  if (opts?.codeChallenge) {
+    params.set("code_challenge", opts.codeChallenge);
+    params.set("code_challenge_method", "S256");
+  }
   return `${cfg.domain}/oauth2/authorize?${params.toString()}`;
 }
 
 /** Exchange an authorization code for tokens; returns the id token. */
-export async function cognitoExchangeCode(code: string, redirectUri: string): Promise<string> {
+export async function cognitoExchangeCode(
+  code: string,
+  redirectUri: string,
+  codeVerifier?: string,
+): Promise<string> {
   const cfg = hostedUiConfig();
   if (!cfg) throw new AuthError("Hosted UI is not configured.", "NotConfigured");
   const body = new URLSearchParams({
@@ -63,6 +119,7 @@ export async function cognitoExchangeCode(code: string, redirectUri: string): Pr
     client_id: cfg.clientId,
     code,
     redirect_uri: redirectUri,
+    ...(codeVerifier ? { code_verifier: codeVerifier } : {}),
   });
   const headers: Record<string, string> = { "content-type": "application/x-www-form-urlencoded" };
   if (cfg.clientSecret) {
@@ -94,6 +151,11 @@ export async function verifyIdToken(config: CognitoConfig, token: string): Promi
     issuer: config.issuer,
     audience: config.clientId,
   });
+  // Only accept id tokens (not access tokens) and only verified emails, since
+  // ensureUser() matches accounts on the email claim.
+  if (payload.token_use !== "id") throw new Error("Unexpected token_use (expected id)");
+  const emailVerified = payload.email_verified;
+  if (emailVerified !== true && emailVerified !== "true") throw new Error("Email is not verified");
   return {
     sub: String(payload.sub),
     email: typeof payload.email === "string" ? payload.email : undefined,
@@ -209,6 +271,57 @@ export async function cognitoConfirm(email: string, code: string): Promise<void>
         ClientId: cfg.clientId,
         Username: email,
         ConfirmationCode: code,
+        ...(secretHash(cfg, email) ? { SecretHash: secretHash(cfg, email)! } : {}),
+      }),
+    );
+  } catch (err) {
+    throw toAuthError(err);
+  }
+}
+
+/**
+ * Permanently delete a user from the Cognito pool (account deletion). No-op in
+ * mock/dev or when the pool isn't configured. Best-effort: logs on failure.
+ */
+export async function cognitoAdminDeleteUser(email: string): Promise<void> {
+  const cfg = authClientConfig();
+  const userPoolId = process.env.COGNITO_USER_POOL_ID;
+  if (!cfg || !userPoolId) return;
+  try {
+    await idp(cfg.region).send(new AdminDeleteUserCommand({ UserPoolId: userPoolId, Username: email }));
+  } catch (err) {
+    console.error("[account] cognito delete failed:", (err as Error)?.message);
+  }
+}
+
+/** Start a password reset: Cognito emails a confirmation code. */
+export async function cognitoForgotPassword(email: string): Promise<void> {
+  const cfg = authClientConfig();
+  if (!cfg) throw new AuthError("Auth is not configured.", "NotConfigured");
+  try {
+    await idp(cfg.region).send(
+      new ForgotPasswordCommand({
+        ClientId: cfg.clientId,
+        Username: email,
+        ...(secretHash(cfg, email) ? { SecretHash: secretHash(cfg, email)! } : {}),
+      }),
+    );
+  } catch (err) {
+    throw toAuthError(err);
+  }
+}
+
+/** Complete a password reset with the emailed code and a new password. */
+export async function cognitoConfirmForgotPassword(email: string, code: string, password: string): Promise<void> {
+  const cfg = authClientConfig();
+  if (!cfg) throw new AuthError("Auth is not configured.", "NotConfigured");
+  try {
+    await idp(cfg.region).send(
+      new ConfirmForgotPasswordCommand({
+        ClientId: cfg.clientId,
+        Username: email,
+        ConfirmationCode: code,
+        Password: password,
         ...(secretHash(cfg, email) ? { SecretHash: secretHash(cfg, email)! } : {}),
       }),
     );

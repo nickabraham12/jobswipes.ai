@@ -46,3 +46,6 @@ infra/schema-task-overrides.json
 
 # local uploads (resume/linkedin PDFs in dev)
 /.uploads/
+
+# internal security audit (enumerates attack vectors; keep out of the public repo)
+jobswipes-security-audit-*.md

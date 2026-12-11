@@ -90,9 +90,15 @@ class RealApify implements JobSource {
     };
 
     const rows = await withBackoff(async () => {
+      // Pass the token as a Bearer header rather than a query string so it never
+      // lands in access logs / referrers.
       const res = await fetch(
-        `https://api.apify.com/v2/acts/memo23~apify-linkedin-search-results-scraper/run-sync-get-dataset-items?token=${token}`,
-        { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) },
+        `https://api.apify.com/v2/acts/memo23~apify-linkedin-search-results-scraper/run-sync-get-dataset-items`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+          body: JSON.stringify(body),
+        },
       );
       if (!res.ok) throw new HttpError(res.status, `apify ${res.status}`);
       return (await res.json()) as any[];
